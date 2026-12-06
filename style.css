@@ -792,9 +792,9 @@ html,body,#game,#touchLook,#mobileControls{touch-action:none!important}
 /* CALM LOBBY / AGGRESSIVE COMBAT VISUALS */
 .menu-screen{
   background:
-    radial-gradient(circle at 70% 30%,rgba(53,217,255,.055),transparent 34%),
-    radial-gradient(circle at 20% 75%,rgba(77,225,189,.04),transparent 35%),
-    #071016!important;
+    radial-gradient(circle at 70% 30%,rgba(53,217,255,.09),transparent 34%),
+    radial-gradient(circle at 20% 75%,rgba(77,225,189,.07),transparent 35%),
+    linear-gradient(135deg,rgba(4,10,14,.76),rgba(3,7,10,.84))!important;
 }
 .menu-screen:before{opacity:.18!important}
 .menu-topbar{border-color:rgba(180,220,225,.1)!important}
@@ -820,3 +820,87 @@ html,body,#game,#touchLook,#mobileControls{touch-action:none!important}
 
 /* FINAL UTILITY CONTROLS */
 @media(max-width:700px){#mobileControls #airdropBtn{right:250px!important;top:92px!important;width:58px!important;height:48px!important;font-size:8px!important}}
+
+
+/* AFTERMATH — MOBILE FIRST LOBBY + TOUCH FIXES */
+:root{
+  --am-cyan:#8fdfe5;
+  --am-line:rgba(143,223,229,.22);
+}
+@media (max-width:700px), (pointer:coarse){
+  .menu-screen{
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+    min-height:100dvh;
+    height:100dvh;
+  }
+  .menu-topbar{
+    flex:0 0 auto;
+    min-height:58px;
+    padding:14px 18px!important;
+    position:sticky;
+    top:0;
+    z-index:5;
+    background:rgba(4,10,14,.88);
+    backdrop-filter:blur(14px);
+  }
+  .menu-layout{
+    display:flex!important;
+    flex:1 1 auto!important;
+    flex-direction:column;
+    justify-content:center!important;
+    align-items:stretch!important;
+    gap:0!important;
+    width:100%!important;
+    min-height:0!important;
+    margin:0!important;
+    padding:clamp(18px,4vh,34px) 16px calc(24px + env(safe-area-inset-bottom))!important;
+    overflow:visible!important;
+  }
+  .hero-copy{display:block!important;max-width:none!important;margin:0 0 18px!important}
+  .hero-copy .eyebrow{font-size:8px;letter-spacing:2px;margin-bottom:8px}
+  .hero-copy h1{font-size:clamp(34px,9vw,52px)!important;line-height:.92!important;letter-spacing:-1.5px!important}
+  .hero-text{font-size:12px;line-height:1.45;margin:10px 0 12px;max-width:42ch}
+  .feature-row{gap:6px}
+  .feature-row div{min-width:0;flex:1;padding:8px 10px}
+  .feature-row b{font-size:17px}
+  .feature-row small{font-size:7px}
+  .deploy-panel{
+    width:100%!important;
+    max-width:520px;
+    margin:0 auto;
+    padding:clamp(16px,4vw,22px)!important;
+    border-radius:2px;
+  }
+  .panel-head{margin-bottom:16px}
+  .panel-head strong{font-size:15px}
+  .deploy-panel input{height:50px;font-size:16px}
+  .mode{padding:10px}
+  .mode b{font-size:11px}
+  .deploy-btn{height:56px;font-size:14px}
+  .controls{font-size:7px;line-height:1.8;margin-top:14px;padding-top:12px}
+  .controls span{margin-left:4px}
+  .mobile-tip{display:none!important}
+  #mobileControls.hidden{display:none!important;visibility:hidden!important;pointer-events:none!important}
+  #mobileControls:not(.hidden){display:block!important;visibility:visible!important;pointer-events:auto!important}
+  #touchLook{z-index:45!important;right:0;top:0;width:54%;height:72%;pointer-events:auto!important}
+  #mobileControls{z-index:50!important}
+}
+@media (max-width:390px){
+  .menu-layout{padding-left:12px!important;padding-right:12px!important}
+  .hero-copy{margin-bottom:12px!important}
+  .hero-copy h1{font-size:34px!important}
+  .hero-text{font-size:11px}
+  .deploy-panel{padding:14px!important}
+  .feature-row div{padding:7px}
+}
+@media (orientation:landscape) and (max-height:520px) and (pointer:coarse){
+  .menu-layout{display:grid!important;grid-template-columns:minmax(0,.85fr) minmax(280px,1fr)!important;gap:14px!important;padding:10px 16px!important}
+  .hero-copy{display:block!important;margin:0!important}
+  .hero-copy h1{font-size:clamp(28px,5vw,42px)!important}
+  .hero-text{font-size:10px;margin:7px 0}
+  .feature-row{display:none}
+  .deploy-panel{padding:12px!important}
+  .panel-head{margin-bottom:8px}
+  .controls{display:none}
+}

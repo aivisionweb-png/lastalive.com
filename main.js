@@ -163,7 +163,9 @@ function initGame() {
     window.innerHeight
   );
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const touchDevice = matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints > 0;
+  // Keep the mobile GPU workload within a phone-friendly budget.
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touchDevice ? 1.35 : 1.8));
 
   renderer.outputColorSpace =
     T.SRGBColorSpace;
@@ -174,7 +176,7 @@ function initGame() {
   renderer.toneMappingExposure =
     1.15;
 
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !touchDevice;
 
   renderer.shadowMap.type =
     T.PCFSoftShadowMap;
@@ -974,6 +976,10 @@ try {
   window.__LA_CHARACTER=window.__LA_CHARACTER||0;
 window.__LA_OUTFIT=window.__LA_OUTFIT||0;
 bindUI();
+
+// Build the actual 3D operator and city during the lobby, not only after DEPLOY.
+// This gives mobile players a live scene preview while keeping combatants hidden.
+initGame();
 
   window.__LAST_ALIVE_READY =
     true;

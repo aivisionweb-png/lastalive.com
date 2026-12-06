@@ -243,6 +243,7 @@ export class InputController {
         "pointerdown",
         e => {
           e.preventDefault();
+          button.setPointerCapture?.(e.pointerId);
           this[key] = true;
         }
       );
