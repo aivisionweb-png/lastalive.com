@@ -1,78 +1,33 @@
 # LAST ALIVE — ECC-Inspired Development Playbook
 
-This playbook brings selected Everything Claude Code (ECC) engineering practices into this repository. It is a lightweight project-level adaptation, not a claim that the full ECC package or its agents are installed here.
+This is a lightweight project-level adaptation of selected ECC practices, not the full ECC package or installed agents.
 
-## Standard feature workflow
-Use the repository's `AGENTS.md` as the source of truth.
+## Architecture
+The game modules live at repository root: `boot.js`, `main.js`, `config.js`, `input.js`, `map.js`, `player.js`, `weapons.js`, `bots.js`, `loot.js`, `zone.js`, `minimap.js`, `audio.js`, `ui.js`, `network.js`, `multiplayer.js`, `battleRoyale.js`, `match.js`, and `debug.js`. Backend: `backend/server.js`. Verify the tree before every task.
 
-### 1. Research
-- Read the relevant modules and their direct dependencies before changing code.
-- Search for DOM IDs, CSS classes, Socket.IO event names, and shared state touched by the feature.
-- Identify whether behavior is client-only, server-backed, or shared.
-- Record existing behavior that must not regress.
+## Standard workflow
+1. Research target modules, callers, DOM/CSS hooks, event names, payload shapes, and current behavior.
+2. Plan player-visible behavior, files, state/event flow, desktop/mobile impact, failure cases, and checks.
+3. Implement minimal modular changes; preserve interfaces unless a migration is deliberate.
+4. Test syntax, boot/lobby/deploy/HUD/results, gameplay systems, mobile touch, two-client rooms, disconnects, and backend validation as applicable.
+5. Review imports, selectors, event contracts, per-frame work, timers/listeners, security, responsive behavior, and unrelated changes.
+6. Report changed files, behavior, checks, unverified behavior, risks, and deployment notes.
 
-### 2. Plan
-Write a short plan covering:
-- Desired player-facing behavior.
-- Files/modules expected to change.
-- State and event-flow changes.
-- Desktop and mobile impact.
-- Failure cases and compatibility risks.
-- Verification steps.
-
-### 3. Build
-- Prefer small, composable changes.
-- Keep gameplay rules in their existing modules rather than duplicating them in UI handlers.
-- Keep UI rendering separate from simulation and networking.
-- Avoid adding dependencies when platform APIs or existing dependencies suffice.
-- Preserve existing interfaces or document a deliberate migration.
-
-### 4. Test
-Choose checks that match the change:
-- JavaScript syntax checks for changed scripts.
-- Browser smoke test for boot, lobby, deploy, HUD, and result flow.
-- Gameplay checks for movement, collision, weapons, bots, loot, and zone.
-- Mobile viewport and touch checks for input/UI changes.
-- Two-client test for multiplayer and disconnect/room behavior.
-- Backend health check and server-side payload validation for networking changes.
-
-### 5. Review
-Review the diff for:
-- Runtime errors and missing imports.
-- Broken selectors, IDs, event names, or payload fields.
-- Frame-loop allocations or expensive per-frame work.
-- Unbounded timers, listeners, intervals, and room state.
-- Client-trust/security problems.
-- Accessibility, responsive layout, and touch target regressions.
-- Unrelated changes.
-
-## Suggested agent roles
-- **Game Architect:** plans module boundaries, state flow, and compatibility.
-- **Gameplay Engineer:** movement, camera, combat, weapons, bots, loot, and zone.
-- **Multiplayer Engineer:** Socket.IO protocol, room lifecycle, authority, validation, and reconnects.
-- **UI Engineer:** lobby, HUD, menus, mobile controls, responsive styling.
-- **QA / Regression Reviewer:** runs targeted checks and reports unverified behavior.
-- **Security Reviewer:** checks untrusted payloads, permissions, rate limits, and secret handling.
-
-These are task roles for the coding agent, not separate installed services.
+## Task roles
+- Game Architect: module boundaries and state flow.
+- Gameplay Engineer: movement, camera, combat, weapons, bots, loot, zone.
+- Multiplayer Engineer: Socket.IO, rooms, authority, validation, reconnects.
+- UI Engineer: lobby, HUD, menus, mobile responsiveness.
+- QA Reviewer: regression checks and honest verification.
+- Security Reviewer: trust boundaries, payloads, permissions, rate limits, secrets.
 
 ## Useful task prompts
-- `/plan-feature`: inspect the existing implementation and produce a minimal, risk-aware plan before editing.
-- `/debug-regression`: reproduce or trace a bug, isolate its cause, fix the smallest responsible path, and add a regression check.
-- `/review-gameplay`: review a gameplay change against desktop, mobile, and match-flow quality gates.
-- `/review-network`: inspect Socket.IO events, server authority, validation, room lifecycle, and disconnect handling.
-- `/security-audit`: inspect trust boundaries, payload validation, permissions, rate limiting, and secrets.
-- `/pre-release-check`: run available checks and produce a deployment-readiness report.
+- `/plan-feature`: inspect and plan a minimal, risk-aware change.
+- `/debug-regression`: trace a bug, fix the smallest responsible path, add a regression check.
+- `/review-gameplay`: review desktop, mobile, and match-flow quality.
+- `/review-network`: review events, rooms, authority, validation, disconnects.
+- `/security-audit`: review trust boundaries and secrets.
+- `/pre-release-check`: run checks and produce a deployment-readiness report.
 
-## Known architectural risk to address in a dedicated multiplayer task
-The current backend server foundation stores position, HP, and armor from client-reported player state. This is acceptable only as a prototype trust model. Competitive multiplayer should move movement validation, combat hit decisions, damage, inventory, cooldowns, and match outcomes to the server. Do not silently mix this larger migration into unrelated feature work.
-
-## Release report template
-- Summary:
-- Files changed:
-- Gameplay/UI impact:
-- Multiplayer/security impact:
-- Checks run:
-- Checks not run:
-- Known risks:
-- Deployment notes:
+## Known architectural risk
+The backend accepts client-reported player state. The client creates a room but the inspected contract lacks a complete join-by-code/host-start flow and server-authoritative combat. Treat multiplayer as prototype-only until a dedicated migration implements and tests server-owned movement, hits, damage, inventory, cooldowns, zone, and match outcomes.
