@@ -17,8 +17,16 @@ This folder is the Android-first Unity implementation track for the existing LAS
 - Keyboard and mouse fallback for Editor testing: implemented in code.
 - Visuals are temporary greybox primitives, not final art.
 
+### Milestone 2 — first combat slice
+- Hitscan rifle firing with configurable damage, fire rate and range: implemented in code.
+- Aim hold changes camera field of view; mobile FIRE / AIM / RELOAD controls and Editor mouse/keyboard fallbacks: implemented in code.
+- Magazine and reserve ammunition with timed reload: implemented in code.
+- Raycast hit detection and damageable targets with health depletion: implemented in code.
+- Temporary target dummies and on-screen reticle/ammo readout: implemented in code.
+- Weapon visuals, recoil animation, muzzle flash, sound, bullet impacts, weapon switching, inventory and healing: not implemented yet.
+
 ### Not implemented yet
-- Aircraft insertion / parachute, weapons, ADS, recoil, hit detection, damage, healing and inventory.
+- Aircraft insertion / parachute,
 - Loot, destructible/interactive buildings, named districts and underground traversal.
 - Safe-zone lifecycle, extraction objective and match win/loss.
 - Bot AI, squad/solo modes, Zombie Outbreak and Nightfall.
