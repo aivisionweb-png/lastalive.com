@@ -163,7 +163,9 @@ function initGame() {
     window.innerHeight
   );
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const touchDevice = matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints > 0;
+  // Keep the mobile GPU workload within a phone-friendly budget.
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touchDevice ? 1.35 : 1.8));
 
   renderer.outputColorSpace =
     T.SRGBColorSpace;
@@ -174,7 +176,7 @@ function initGame() {
   renderer.toneMappingExposure =
     1.15;
 
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !touchDevice;
 
   renderer.shadowMap.type =
     T.PCFSoftShadowMap;
