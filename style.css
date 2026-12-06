@@ -904,3 +904,73 @@ html,body,#game,#touchLook,#mobileControls{touch-action:none!important}
   .panel-head{margin-bottom:8px}
   .controls{display:none}
 }
+
+
+/* AFTERMATH MOBILE BATTLE-ROYALE HUD — familiar genre layout, original styling */
+@media (max-width:700px), (pointer:coarse){
+  body.la-touch-device #hud{position:fixed;inset:0;pointer-events:none}
+  body.la-touch-device .top-left{top:9px;left:10px;gap:7px}
+  body.la-touch-device .brand{font-size:12px;letter-spacing:1.8px}
+  body.la-touch-device .match-stat{padding:6px 9px;font-size:8px}
+  body.la-touch-device .match-stat b{font-size:15px}
+  body.la-touch-device .zone-card{top:9px;left:50%;min-width:92px;padding:5px 9px}
+  body.la-touch-device .zone-card small,
+  body.la-touch-device .zone-card span{font-size:7px;letter-spacing:1px}
+  body.la-touch-device .zone-card b{font-size:14px}
+  body.la-touch-device .minimap-wrap{top:9px;right:9px;width:94px;height:94px}
+  body.la-touch-device .bottom-left{left:12px;bottom:12px;width:150px}
+  body.la-touch-device .bars{padding:5px 7px;margin-top:4px}
+  body.la-touch-device .bars>div:first-child{font-size:8px}
+  body.la-touch-device .bar{height:4px;margin-top:4px}
+  body.la-touch-device .bottom-right{right:12px;bottom:12px}
+  body.la-touch-device .weapon-info{padding:6px 9px}
+  body.la-touch-device .weapon-info strong{font-size:20px}
+  body.la-touch-device .weapon-info small{font-size:7px}
+  body.la-touch-device .weapon-bar{
+    position:fixed;left:50%;bottom:12px;transform:translateX(-50%);
+    display:flex;gap:3px;z-index:52;pointer-events:auto;
+    max-width:calc(100vw - 330px);overflow-x:auto;
+  }
+  body.la-touch-device .weapon-slot{
+    min-width:42px;padding:5px 4px;border-radius:5px;
+    background:rgba(5,10,14,.78);border:1px solid rgba(220,240,245,.22);
+    color:#eaf3f5;font-size:7px;text-align:center;touch-action:manipulation;
+  }
+  body.la-touch-device .weapon-slot b{display:block;font-size:10px}
+  body.la-touch-device .weapon-slot.active{border-color:#f3d26b;background:rgba(105,86,31,.7)}
+  body.la-touch-device #mobileControls{position:fixed;inset:0;z-index:50;pointer-events:none}
+  body.la-touch-device #joystick{left:18px;bottom:32px;width:116px;height:116px;pointer-events:auto}
+  body.la-touch-device #joystickStick{left:33px;top:33px;width:48px;height:48px}
+  body.la-touch-device #touchLook{right:0;top:100px;width:58%;height:calc(100% - 230px);z-index:1;pointer-events:auto}
+  body.la-touch-device .touch-btn{z-index:3;pointer-events:auto;touch-action:none;backdrop-filter:blur(5px)}
+  body.la-touch-device .fire{right:18px;bottom:78px;width:76px;height:76px;background:rgba(190,35,48,.78);border:2px solid rgba(255,220,220,.7);font-size:10px}
+  body.la-touch-device #aimBtn{right:102px;bottom:92px;width:54px;height:54px}
+  body.la-touch-device #jumpBtn{right:24px;bottom:174px;width:54px;height:54px}
+  body.la-touch-device #crouchBtn{right:88px;bottom:166px;width:48px;height:48px}
+  body.la-touch-device #sprintBtn{left:140px;bottom:42px;width:52px;height:52px}
+  body.la-touch-device #reloadBtn{right:111px;bottom:30px;width:40px;height:40px}
+  body.la-touch-device .utility-btn{width:43px;height:43px;font-size:7px;right:auto;bottom:auto}
+  body.la-touch-device #glooBtn{right:14px;top:118px}
+  body.la-touch-device #grenadeBtn{right:65px;top:164px}
+  body.la-touch-device #medkitBtn{right:14px;top:169px}
+  body.la-touch-device #vehicleBtn{right:116px;top:118px}
+  body.la-touch-device #airdropBtn{right:65px;top:215px}
+  body.la-touch-device .camera-btn{right:122px;top:174px}
+  body.la-touch-device .killfeed{right:10px;top:270px;font-size:8px}
+  body.la-touch-device .br-counts{position:fixed;right:12px;bottom:64px;font-size:7px;z-index:6}
+  body.la-touch-device .toast{top:22%;max-width:80vw;text-align:center;font-size:9px}
+  body.la-touch-device #vignette{pointer-events:none}
+  body.la-touch-device .crosshair{z-index:7}
+  body.la-touch-device .mobile-tip{display:none!important}
+}
+@media(max-width:390px) and (pointer:coarse){
+  body.la-touch-device #joystick{width:104px;height:104px;left:12px;bottom:26px}
+  body.la-touch-device #joystickStick{left:29px;top:29px;width:44px;height:44px}
+  body.la-touch-device .fire{right:12px;bottom:70px;width:70px;height:70px}
+  body.la-touch-device #aimBtn{right:88px;bottom:84px}
+  body.la-touch-device #jumpBtn{right:16px;bottom:151px}
+  body.la-touch-device #crouchBtn{right:76px;bottom:147px}
+  body.la-touch-device #sprintBtn{left:119px;bottom:33px}
+  body.la-touch-device .weapon-bar{max-width:calc(100vw - 285px);bottom:8px}
+  body.la-touch-device .weapon-slot{min-width:37px}
+}

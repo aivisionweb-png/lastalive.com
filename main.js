@@ -507,8 +507,10 @@ function startMatch() {
     player.kills = 0;
     player.alive = true;
     player.stamina = 100;
-    player.cameraMode = "FPP";
-    player.setCameraMode("FPP");
+    // Mobile battle-royale controls default to an over-the-shoulder TPP camera.
+    const mobileTPP = input.mobile || matchMedia("(pointer:coarse)").matches;
+    player.cameraMode = mobileTPP ? "TPP" : "FPP";
+    player.setCameraMode(player.cameraMode);
     battleRoyale?.start();
     bots.bots.forEach(bot => {
       bot.object.visible = false;
@@ -584,7 +586,7 @@ function startMatch() {
 
     ui.compass?.(player.yaw);
     ui.scope?.(player.cameraMode==="FPP" && input.isAim(), weapons.current);
-    ui.toast("V = FPP / TPP · SURVIVE THE DISTRICT");
+    ui.toast(mobileTPP ? "TPP CAMERA · SURVIVE THE LAST CITY" : "V = FPP / TPP · SURVIVE THE LAST CITY");
 
     ui.weapon(
       weapons.current,
