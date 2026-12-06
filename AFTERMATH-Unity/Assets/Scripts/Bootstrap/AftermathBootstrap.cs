@@ -91,9 +91,7 @@ namespace Aftermath
             camera.fieldOfView = 68f;
             camera.nearClipPlane = .08f;
             cameraObject.AddComponent<AudioListener>();
-            var motor = player.AddComponent<ThirdPersonMotor>();
-            var motorType = typeof(ThirdPersonMotor);
-            motorType.GetField("followCamera", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.SetValue(motor, camera);
+            player.AddComponent<ThirdPersonMotor>();
             cameraObject.transform.position = new Vector3(0f, 3f, -6f);
         }
 
