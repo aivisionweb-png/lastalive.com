@@ -5,7 +5,7 @@ This folder is the Android-first Unity implementation track for the existing LAS
 ## Open the Unity project
 1. Install Unity 6 (6000.0.58f1) with Android Build Support, Android SDK & NDK Tools, and OpenJDK.
 2. In Unity Hub choose **Add > Add project from disk** and select `AFTERMATH-Unity`.
-3. Create a new **Basic (Built-in)** scene, save it as `Assets/Scenes/Aftermath.unity`, and press Play. `AftermathBootstrap` auto-creates a greybox district, third-person operator, follow camera, touch joystick, look area, sprint and jump controls.
+3. Create a new **Basic (Built-in)** scene, save it as `Assets/Scenes/Aftermath.unity`, and press Play. `AftermathBootstrap` auto-creates a greybox district, third-person operator, follow camera, touch joystick, look area, movement controls and the combat HUD (fire, aim, reload, ammo and reticle).
 4. Add that scene to **File > Build Profiles > Scene List**, switch to Android, set Default Orientation to Landscape Left, and build an APK. A complete Android release configuration, signing setup and device QA are not yet done.
 
 ## Current milestone status
@@ -26,7 +26,7 @@ This folder is the Android-first Unity implementation track for the existing LAS
 - Weapon visuals, recoil animation, muzzle flash, sound, bullet impacts, weapon switching, inventory and healing: not implemented yet.
 
 ### Not implemented yet
-- Aircraft insertion / parachute,
+- Aircraft insertion / parachute, loot, inventory and healing.
 - Loot, destructible/interactive buildings, named districts and underground traversal.
 - Safe-zone lifecycle, extraction objective and match win/loss.
 - Bot AI, squad/solo modes, Zombie Outbreak and Nightfall.
