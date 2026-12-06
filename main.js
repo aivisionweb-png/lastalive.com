@@ -975,6 +975,10 @@ try {
 window.__LA_OUTFIT=window.__LA_OUTFIT||0;
 bindUI();
 
+// Build the actual 3D operator and city during the lobby, not only after DEPLOY.
+// This gives mobile players a live scene preview while keeping combatants hidden.
+initGame();
+
   window.__LAST_ALIVE_READY =
     true;
 
