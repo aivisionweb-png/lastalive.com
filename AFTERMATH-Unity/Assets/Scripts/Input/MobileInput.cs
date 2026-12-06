@@ -10,11 +10,15 @@ namespace Aftermath
         public static Vector2 Look;
         public static bool SprintHeld;
         public static bool JumpPressed;
+        public static bool FireHeld;
+        public static bool AimHeld;
+        public static bool ReloadPressed;
 
         public static void ResetFrameInput()
         {
             Look = Vector2.zero;
             JumpPressed = false;
+            ReloadPressed = false;
         }
     }
 
@@ -74,22 +78,27 @@ namespace Aftermath
 
     public sealed class HoldActionButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerClickHandler
     {
-        public enum ActionType { Sprint, Jump }
+        public enum ActionType { Sprint, Jump, Fire, Aim, Reload }
         public ActionType action;
 
         public void OnPointerDown(PointerEventData eventData)
         {
             if (action == ActionType.Sprint) MobileInput.SprintHeld = true;
+            if (action == ActionType.Fire) MobileInput.FireHeld = true;
+            if (action == ActionType.Aim) MobileInput.AimHeld = true;
         }
 
         public void OnPointerUp(PointerEventData eventData)
         {
             if (action == ActionType.Sprint) MobileInput.SprintHeld = false;
+            if (action == ActionType.Fire) MobileInput.FireHeld = false;
+            if (action == ActionType.Aim) MobileInput.AimHeld = false;
         }
 
         public void OnPointerClick(PointerEventData eventData)
         {
             if (action == ActionType.Jump) MobileInput.JumpPressed = true;
+            if (action == ActionType.Reload) MobileInput.ReloadPressed = true;
         }
     }
 }

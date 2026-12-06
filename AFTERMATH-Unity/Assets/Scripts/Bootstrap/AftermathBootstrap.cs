@@ -23,6 +23,7 @@ namespace Aftermath
             DontDestroyOnLoad(gameObject);
             BuildWorld();
             BuildPlayer();
+            BuildTargetDummies();
             BuildMobileUI();
         }
 
@@ -92,7 +93,22 @@ namespace Aftermath
             camera.nearClipPlane = .08f;
             cameraObject.AddComponent<AudioListener>();
             player.AddComponent<ThirdPersonMotor>();
+            player.AddComponent<WeaponController>();
+            player.AddComponent<CombatHud>();
             cameraObject.transform.position = new Vector3(0f, 3f, -6f);
+        }
+
+        private void BuildTargetDummies()
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                var target = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                target.name = "Combat_Test_Target_" + (i + 1);
+                target.transform.position = new Vector3((i - 1) * 2.8f, 1f, 13f + i * 3f);
+                target.transform.localScale = new Vector3(1.1f, 1.8f, 1.1f);
+                target.GetComponent<Renderer>().material = Material(new Color(.55f, .18f, .14f));
+                target.AddComponent<Damageable>();
+            }
         }
 
         private void BuildMobileUI()
@@ -122,6 +138,9 @@ namespace Aftermath
 
             MakeActionButton(canvas.transform, "SPRINT", new Vector2(1,0), new Vector2(-150,150), HoldActionButton.ActionType.Sprint);
             MakeActionButton(canvas.transform, "JUMP", new Vector2(1,0), new Vector2(-145,285), HoldActionButton.ActionType.Jump);
+            MakeActionButton(canvas.transform, "FIRE", new Vector2(1,0), new Vector2(-150,420), HoldActionButton.ActionType.Fire);
+            MakeActionButton(canvas.transform, "AIM", new Vector2(1,0), new Vector2(-285,150), HoldActionButton.ActionType.Aim);
+            MakeActionButton(canvas.transform, "RELOAD", new Vector2(1,0), new Vector2(-285,285), HoldActionButton.ActionType.Reload);
 
             var title = Text(canvas.transform, "AFTERMATH // THE LAST CITY", 22, new Vector2(0,1), new Vector2(24,-24), TextAnchor.UpperLeft);
             title.color = new Color(.78f,.88f,.83f);
