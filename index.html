@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=20261217-openworld">
+  <link rel="stylesheet" href="./style.css?v=20261217-racing-upgrade">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -20,7 +20,7 @@
       <div class="eyebrow">WELCOME TO DISTRICT 09</div>
       <h1>THE CITY<br><em>IS YOURS.</em></h1>
       <p>Find your line. Own the streets. Make the city remember your name.</p>
-      <div class="stats"><div><b>01</b><small>OPEN CITY</small></div><div><b>∞</b><small>FREE DRIVE</small></div><div><b>05</b><small>CHECKPOINTS</small></div></div>
+      <div class="race-picker"><label for="raceSelect">CHOOSE YOUR RACE</label><select id="raceSelect"><option value="downtown">DOWNTOWN SPRINT</option><option value="industrial">INDUSTRIAL RUN</option><option value="airport">AIRPORT HIGHWAY</option></select><small id="raceSubtitle">Tight streets · 3 laps</small></div>\n      <div class="stats"><div><b>01</b><small>OPEN CITY</small></div><div><b>∞</b><small>FREE DRIVE</small></div><div><b>05</b><small>CHECKPOINTS</small></div></div>
       <button id="startBtn" class="start-btn">ENTER THE CITY <span>↗</span></button>
       <div class="small-note">NO RULES. JUST ROAD.</div>
     </div>
@@ -28,21 +28,21 @@
   </div>
   <div id="gameUI" class="hidden">
     <div class="hud-top"><div class="hud-brand">LAST<span> / </span>ALIVE</div><div class="district">DISTRICT 09 <i></i></div><div class="cash" id="cashValue">$1,250</div></div>
-    <div class="mission"><small>ACTIVE CONTRACT</small><b id="missionValue">CHECKPOINT 1 / 5</b><span id="heatValue">☆☆☆☆☆</span></div>
+    <div class="mission"><small id="raceName">DOWNTOWN SPRINT</small><b id="missionValue">LAP 1 / 3 · CP 1/5</b><span id="heatValue">☆☆☆☆☆</span></div>\n    <div class="race-panel"><div><small>RACE TIME</small><b id="raceTimer">00:00.00</b></div><div><small>STATUS</small><b id="raceStatus">READY</b></div><div class="leaderboard" id="leaderboard"></div></div>
     <div class="speed"><div class="speed-number" id="speedValue">000</div><div class="speed-unit">KM/H</div><div class="gear">GEAR <b id="gearValue">N</b></div></div>
     <div class="mode-label" id="modeLabel">DRIVER</div>
     <div class="hint" id="enterHint">E <span>EXIT VEHICLE</span></div><div class="hint hidden" id="exitHint">E <span>ENTER VEHICLE</span></div>
     <div class="bottom-controls"><span>WASD <i>DRIVE / WALK</i></span><span>SHIFT <i>NITRO</i></span><span>SPACE <i>HANDBRAKE</i></span><span>C <i>CAMERA</i></span><span>RIGHT MOUSE <i>LOOK</i></span></div>
     <div class="toast" id="toast">WELCOME TO THE LAST CITY</div>
     <button id="resetBtn" class="reset-btn">RESTART DRIVE ↻</button>
-    <button id="cameraBtn" class="camera-btn">CAM</button>
+    <button id="cameraBtn" class="camera-btn">CAM</button>\n    <button id="soundBtn" class="sound-btn">SOUND ON</button>
     <div id="mobileControls" class="mobile-controls hidden">
       <div class="steering"><button id="leftBtn">◀</button><button id="rightBtn">▶</button></div>
       <div class="pedals"><button id="boostBtn">N₂O</button><button id="brakeBtn">DRIFT</button><button id="reverseBtn">REV</button><button id="accelerateBtn" class="accelerate">GO</button></div>
-      <button id="enterExitBtn" class="enter-exit">E</button>
+      <button id="enterExitBtn" class="enter-exit">E</button><button id="hornBtn" class="horn-btn">HORN</button>
     </div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
-  <script type="module" src="./main.js?v=20261217-openworld"></script>
+  <script type="module" src="./main.js?v=20261217-racing-upgrade"></script>
 </body>
 </html>

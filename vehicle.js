@@ -47,6 +47,13 @@ export class Vehicle {
       wheel.rotation.z = Math.PI / 2; wheel.castShadow = true; pivot.add(wheel);
       this.root.add(pivot); this.wheels.push({ pivot, wheel, front: z > 0 });
     }
+    // Racing details: side skirts, front splitter, brake lamps and underbody glow.
+    const trim = new T.MeshStandardMaterial({ color: 0x11191d, metalness: .7, roughness: .32 });
+    const skirt = new T.Mesh(new T.BoxGeometry(2.02,.12,2.7),trim);skirt.position.set(0,.43,-.05);this.root.add(skirt);
+    const splitter = new T.Mesh(new T.BoxGeometry(1.92,.1,.42),trim);splitter.position.set(0,.48,2.18);this.root.add(splitter);
+    this.brakeLamps=[];
+    for(const x of [-.68,.68]){const brake=new T.Mesh(new T.BoxGeometry(.42,.18,.08),new T.MeshBasicMaterial({color:0x8c1010}));brake.position.set(x,.78,-2.2);this.root.add(brake);this.brakeLamps.push(brake);}
+    const glow=new T.PointLight(options.color??0xc34f38,1.8,7);glow.position.set(0,.25,0);this.root.add(glow);
     this.root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   }
 

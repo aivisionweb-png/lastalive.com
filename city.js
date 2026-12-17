@@ -97,6 +97,27 @@ export class CityWorld {
       const lamp = new T.PointLight(0xffd39a, 8, 38); lamp.position.set(x + 2.8, 7.3, z); this.root.add(lamp);
     }
 
+    // New highway ring, airport runway and industrial container district.
+    const highway = this.mat(0x171f24, 0.96), highwayLine = new T.MeshBasicMaterial({ color: 0xe0c27b });
+    this.addBox(0, 0.015, 735, 1850, 0.13, 48, highway);
+    this.addBox(0, 0.015, -735, 1850, 0.13, 48, highway);
+    this.addBox(735, 0.015, 0, 48, 0.13, 1850, highway);
+    this.addBox(-735, 0.015, 0, 48, 0.13, 1850, highway);
+    for(let p=-880;p<=880;p+=38){this.addBox(p,.09,735,.22,.025,17,highwayLine);this.addBox(p,.09,-735,.22,.025,17,highwayLine);this.addBox(735,.09,p,17,.025,.22,highwayLine);this.addBox(-735,.09,p,17,.025,.22,highwayLine);}
+    const containerColors=[0x9b5947,0x476d78,0xb18b4f,0x536d58];
+    for(let i=0;i<14;i++){const x=-790+(i%4)*34,z=-790+Math.floor(i/4)*30,c=containerColors[i%containerColors.length];this.addBox(x,0,z,28,8,11,this.mat(c,.72,.32),true);}
+    this.addBox(-700,0,-700,110,13,42,this.mat(0x35474a,.55,.25),true);
+    // Airport runway and terminal.
+    this.addBox(890,0,875,260,.08,34,this.mat(0x252b30,.95));
+    for(let z=860;z<900;z+=12)this.addBox(890,.05,z,3,.025,7,highwayLine);
+    this.addBox(890,0,930,170,17,28,this.mat(0x66777a,.4,.4),true);
+    this.addBox(890,17,930,174,1,31,this.mat(0x26373c,.3,.7));
+    // District signboards.
+    for(const [x,z,c] of [[0,-90,0x48c6c2],[540,180,0xd9a65b],[-540,-180,0x75a7cf]]){
+      const panel=new T.Mesh(new T.BoxGeometry(15,4,.5),new T.MeshStandardMaterial({color:0x15252a,emissive:c,emissiveIntensity:.8,metalness:.4}));
+      panel.position.set(x,10,z);this.root.add(panel);
+    }
+
     this.scene.add(this.root);
     return this;
   }
