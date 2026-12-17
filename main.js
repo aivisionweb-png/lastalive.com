@@ -38,7 +38,8 @@ head.position.y = 1.78; avatar.add(head);
 avatar.position.set(0, 0, 21); scene.add(avatar);
 
 const keys = new Set();
-const controls = { forward: false, backward: false, left: false, right: false, boost: false, handbrake: false };\nconst touchControls = { forward: false, backward: false, left: false, right: false, boost: false, handbrake: false };
+const controls = { forward: false, backward: false, left: false, right: false, boost: false, handbrake: false };
+const touchControls = { forward: false, backward: false, left: false, right: false, boost: false, handbrake: false };
 let driving = true, cameraMode = 0, cameraYaw = 0, cameraPitch = 0.18, mouseDown = false, lastTime = performance.now();
 let cash = 1250, missionProgress = 0, missionTarget = new T.Vector3(0, 0, -390), missionDone = false, policeHeat = 0;
 const checkpoints = [
@@ -89,7 +90,7 @@ function bind() {
     if (e.code === "KeyC" && !e.repeat) cameraMode = (cameraMode + 1) % 2;
   });
   window.addEventListener("keyup", e => keys.delete(e.code));
-  window.addEventListener("blur", () => { keys.clear(); resetControls(); });
+  window.addEventListener("blur", () => { keys.clear(); resetControls(); for (const k of Object.keys(touchControls)) touchControls[k] = false; });
   canvas.addEventListener("pointerdown", e => { if (e.button === 2) mouseDown = true; });
   window.addEventListener("pointerup", () => mouseDown = false);
   window.addEventListener("pointermove", e => { if (mouseDown) { cameraYaw -= e.movementX * 0.004; cameraPitch = Math.max(-0.05, Math.min(0.72, cameraPitch + e.movementY * 0.003)); } });
@@ -125,7 +126,10 @@ function update(dt) {
   } else {
     const move = new T.Vector3((keys.has("KeyD")?1:0)-(keys.has("KeyA")?1:0),0,(keys.has("KeyS")?1:0)-(keys.has("KeyW")?1:0));
     if (move.lengthSq()) { move.normalize().multiplyScalar(9 * dt); move.applyAxisAngle(new T.Vector3(0,1,0), cameraYaw); const nx=avatar.position.x+move.x,nz=avatar.position.z+move.z; if(!city.blocked(nx,nz,0.5)){avatar.position.x=nx;avatar.position.z=nz;} }
-    if (touchControls.forward || touchControls.backward || touchControls.left || touchControls.right) {\n      const move = new T.Vector3((touchControls.right?1:0)-(touchControls.left?1:0),0,(touchControls.backward?1:0)-(touchControls.forward?1:0));\n      if (move.lengthSq()) { move.normalize().multiplyScalar(9 * dt).applyAxisAngle(new T.Vector3(0,1,0), cameraYaw); const nx=avatar.position.x+move.x,nz=avatar.position.z+move.z; if(!city.blocked(nx,nz,0.5)){avatar.position.x=nx;avatar.position.z=nz;} }\n    }
+    if (touchControls.forward || touchControls.backward || touchControls.left || touchControls.right) {
+      const move = new T.Vector3((touchControls.right?1:0)-(touchControls.left?1:0),0,(touchControls.backward?1:0)-(touchControls.forward?1:0));
+      if (move.lengthSq()) { move.normalize().multiplyScalar(9 * dt).applyAxisAngle(new T.Vector3(0,1,0), cameraYaw); const nx=avatar.position.x+move.x,nz=avatar.position.z+move.z; if(!city.blocked(nx,nz,0.5)){avatar.position.x=nx;avatar.position.z=nz;} }
+    }
   }
   const focus = driving ? playerCar.position : avatar.position;
   const yaw = driving ? playerCar.yaw + cameraYaw : cameraYaw;
