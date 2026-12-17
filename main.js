@@ -1,153 +1,35 @@
 import { CityWorld } from "./city.js";
 import { Vehicle } from "./vehicle.js";
-
-const T = window.THREE;
-const $ = id => document.getElementById(id);
-const canvas = $("game");
-const scene = new T.Scene();
-scene.background = new T.Color(0x9aa9ae);
-scene.fog = new T.Fog(0x9aa9ae, 360, 1750);
-const camera = new T.PerspectiveCamera(68, innerWidth / innerHeight, 0.1, 2200);
-const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-const touch = matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints > 0;
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, touch ? 1.25 : 1.7));
-renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = !touch;
-renderer.shadowMap.type = T.PCFSoftShadowMap;
-renderer.outputColorSpace = T.SRGBColorSpace;
-renderer.toneMapping = T.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.18;
-
-scene.add(new T.HemisphereLight(0xc7e3ed, 0x3a4035, 2.2));
-const sun = new T.DirectionalLight(0xffd2a0, 3.1);
-sun.position.set(-320, 520, 220); sun.castShadow = !touch; sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.left = -600; sun.shadow.camera.right = 600; sun.shadow.camera.top = 600; sun.shadow.camera.bottom = -600; scene.add(sun);
-
-const city = new CityWorld(T, scene).build();
-const playerCar = new Vehicle(T, scene, { x: 0, z: 15, yaw: 0, color: 0xc84f36, maxSpeed: 74 });
-const parked = [
-  new Vehicle(T, scene, { x: 12, z: 20, yaw: Math.PI / 2, color: 0x2e8d9b, maxSpeed: 62 }),
-  new Vehicle(T, scene, { x: -12, z: 20, yaw: -Math.PI / 2, color: 0xd3a44d, maxSpeed: 66 })
-];
-parked.forEach(v => { v.root.scale.setScalar(0.94); v.root.position.y = -0.03; });
-
-const avatar = new T.Group();
-const body = new T.Mesh(new T.CapsuleGeometry(0.38, 0.85, 4, 8), new T.MeshStandardMaterial({ color: 0x263c48, roughness: 0.8 }));
-body.position.y = 1.05; avatar.add(body);
-const head = new T.Mesh(new T.SphereGeometry(0.25, 12, 10), new T.MeshStandardMaterial({ color: 0xc18d68 }));
-head.position.y = 1.78; avatar.add(head);
-avatar.position.set(0, 0, 21); scene.add(avatar);
-
-const keys = new Set();
-const controls = { forward: false, backward: false, left: false, right: false, boost: false, handbrake: false };
-const touchControls = { forward: false, backward: false, left: false, right: false, boost: false, handbrake: false };
-let driving = true, cameraMode = 0, cameraYaw = 0, cameraPitch = 0.18, mouseDown = false, lastTime = performance.now();
-let cash = 1250, missionProgress = 0, missionTarget = new T.Vector3(0, 0, -390), missionDone = false, policeHeat = 0;
-const checkpoints = [
-  new T.Vector3(0,0,-390), new T.Vector3(360,0,-360), new T.Vector3(360,0,360),
-  new T.Vector3(-360,0,360), new T.Vector3(-360,0,-360)
-];
-const marker = new T.Mesh(new T.TorusGeometry(8, 0.8, 10, 48), new T.MeshBasicMaterial({ color: 0xffc45e }));
-marker.rotation.x = Math.PI / 2; marker.position.copy(missionTarget); marker.position.y = 1.2; scene.add(marker);
-
-function setText(id, value) { const el = $(id); if (el) el.textContent = value; }
-function updateHUD() {
-  const speed = Math.round(Math.abs(playerCar.speed) * 3.6);
-  setText("speedValue", String(speed).padStart(3, "0"));
-  setText("gearValue", playerCar.speed < -0.5 ? "R" : speed < 2 ? "N" : speed < 28 ? "1" : speed < 58 ? "2" : "3");
-  setText("cashValue", "$" + cash.toLocaleString("en-US"));
-  setText("missionValue", missionDone ? "CITY CIRCUIT COMPLETE" : "CHECKPOINT " + (missionProgress + 1) + " / " + checkpoints.length);
-  setText("heatValue", "★".repeat(Math.min(5, Math.ceil(policeHeat))) + "☆".repeat(5 - Math.min(5, Math.ceil(policeHeat))));
-  $("enterHint").classList.toggle("hidden", !driving);
-  $("exitHint").classList.toggle("hidden", driving);
-}
-function resetControls() { for (const k of ["forward","backward","left","right","boost","handbrake"]) controls[k] = false; }
-function enterCar() { driving = true; avatar.visible = false; $("modeLabel").textContent = "DRIVER"; setText("toast","VEHICLE ENTERED"); updateHUD(); }
-function exitCar() {
-  if (Math.abs(playerCar.speed) > 3) return;
-  driving = false; avatar.visible = true;
-  const side = new T.Vector3(3, 0, 0).applyAxisAngle(new T.Vector3(0,1,0), playerCar.yaw);
-  avatar.position.copy(playerCar.position).add(side);
-  $("modeLabel").textContent = "ON FOOT";
-  setText("toast","ON FOOT · WALK TO YOUR VEHICLE");
-  updateHUD();
-}
-function toggleVehicle() {
-  if (driving) exitCar();
-  else if (avatar.position.distanceTo(playerCar.position) < 9) enterCar();
-  else setText("toast","GET CLOSER TO YOUR VEHICLE");
-}
-function bindHold(id, key) {
-  const el = $(id); if (!el) return;
-  const on = e => { e.preventDefault(); touchControls[key] = true; el.classList.add("pressed"); };
-  const off = e => { e.preventDefault(); touchControls[key] = false; el.classList.remove("pressed"); };
-  el.addEventListener("pointerdown", on); ["pointerup","pointercancel","pointerleave"].forEach(n => el.addEventListener(n, off));
-}
-function bind() {
-  window.addEventListener("keydown", e => {
-    keys.add(e.code);
-    if (["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code)) e.preventDefault();
-    if (e.code === "KeyE" && !e.repeat) toggleVehicle();
-    if (e.code === "KeyC" && !e.repeat) cameraMode = (cameraMode + 1) % 2;
-  });
-  window.addEventListener("keyup", e => keys.delete(e.code));
-  window.addEventListener("blur", () => { keys.clear(); resetControls(); for (const k of Object.keys(touchControls)) touchControls[k] = false; });
-  canvas.addEventListener("pointerdown", e => { if (e.button === 2) mouseDown = true; });
-  window.addEventListener("pointerup", () => mouseDown = false);
-  window.addEventListener("pointermove", e => { if (mouseDown) { cameraYaw -= e.movementX * 0.004; cameraPitch = Math.max(-0.05, Math.min(0.72, cameraPitch + e.movementY * 0.003)); } });
-  canvas.addEventListener("contextmenu", e => e.preventDefault());
-  bindHold("accelerateBtn","forward"); bindHold("reverseBtn","backward");
-  bindHold("leftBtn","left"); bindHold("rightBtn","right");
-  bindHold("boostBtn","boost"); bindHold("brakeBtn","handbrake");
-  $("enterExitBtn").addEventListener("click", toggleVehicle);
-  $("cameraBtn").addEventListener("click", () => cameraMode = (cameraMode + 1) % 2);
-  $("startBtn").addEventListener("click", () => { $("startScreen").classList.add("hidden"); $("gameUI").classList.remove("hidden"); setText("toast","WELCOME TO THE LAST CITY"); });
-  $("resetBtn").addEventListener("click", () => { playerCar.position.set(0,0,15); playerCar.yaw = 0; playerCar.speed = 0; driving = true; avatar.visible = false; missionProgress = 0; missionDone = false; cash = 1250; policeHeat = 0; missionTarget.copy(checkpoints[0]); marker.position.set(missionTarget.x,1.2,missionTarget.z); });
-  if (touch) $("mobileControls").classList.remove("hidden");
-}
-function update(dt) {
-  controls.forward = touchControls.forward || keys.has("KeyW") || keys.has("ArrowUp");
-  controls.backward = touchControls.backward || keys.has("KeyS") || keys.has("ArrowDown");
-  controls.left = touchControls.left || keys.has("KeyA") || keys.has("ArrowLeft");
-  controls.right = touchControls.right || keys.has("KeyD") || keys.has("ArrowRight");
-  controls.boost = touchControls.boost || keys.has("ShiftLeft") || keys.has("ShiftRight");
-  controls.handbrake = touchControls.handbrake || keys.has("Space");
-  if (driving) {
-    playerCar.update(dt, controls, city);
-    const target = playerCar.position.clone();
-    if (!missionDone && target.distanceTo(missionTarget) < 13) {
-      missionProgress++;
-      cash += 500;
-      if (missionProgress >= checkpoints.length) { missionDone = true; cash += 2500; setText("toast","CITY CIRCUIT COMPLETE · BONUS $2,500"); }
-      else { missionTarget.copy(checkpoints[missionProgress]); setText("toast","CHECKPOINT CLEARED · +$500"); }
-      marker.position.set(missionTarget.x, 1.2, missionTarget.z);
-    }
-    if (Math.abs(playerCar.speed) > 45) policeHeat = Math.min(5, policeHeat + dt * 0.012);
-    else policeHeat = Math.max(0, policeHeat - dt * 0.004);
-  } else {
-    const move = new T.Vector3((keys.has("KeyD")?1:0)-(keys.has("KeyA")?1:0),0,(keys.has("KeyS")?1:0)-(keys.has("KeyW")?1:0));
-    if (move.lengthSq()) { move.normalize().multiplyScalar(9 * dt); move.applyAxisAngle(new T.Vector3(0,1,0), cameraYaw); const nx=avatar.position.x+move.x,nz=avatar.position.z+move.z; if(!city.blocked(nx,nz,0.5)){avatar.position.x=nx;avatar.position.z=nz;} }
-    if (touchControls.forward || touchControls.backward || touchControls.left || touchControls.right) {
-      const move = new T.Vector3((touchControls.right?1:0)-(touchControls.left?1:0),0,(touchControls.backward?1:0)-(touchControls.forward?1:0));
-      if (move.lengthSq()) { move.normalize().multiplyScalar(9 * dt).applyAxisAngle(new T.Vector3(0,1,0), cameraYaw); const nx=avatar.position.x+move.x,nz=avatar.position.z+move.z; if(!city.blocked(nx,nz,0.5)){avatar.position.x=nx;avatar.position.z=nz;} }
-    }
-  }
-  const focus = driving ? playerCar.position : avatar.position;
-  const yaw = driving ? playerCar.yaw + cameraYaw : cameraYaw;
-  const distance = cameraMode === 0 ? 10 : 16;
-  const desired = new T.Vector3(focus.x - Math.sin(yaw)*distance, focus.y + 4 + cameraPitch*8, focus.z - Math.cos(yaw)*distance);
-  camera.position.lerp(desired, 1 - Math.pow(0.0008, dt));
-  camera.lookAt(focus.x, focus.y + 1.1, focus.z + 1.5);
-  marker.rotation.z += dt * 0.7;
-  updateHUD();
-  resetControls();
-}
-function frame(now) {
-  const dt = Math.min(0.04, (now - lastTime) / 1000); lastTime = now;
-  update(dt); renderer.render(scene, camera); requestAnimationFrame(frame);
-}
-function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); }
-window.addEventListener("resize", resize);
-bind();
-camera.position.set(0, 7, 28); camera.lookAt(0,0,0);
-$("loadingScreen").classList.add("done");
-requestAnimationFrame(frame);
+import { TrafficWorld } from "./traffic.js";
+import { AudioSystem } from "./audio.js";
+import { RACES } from "./races.js";
+const T=window.THREE,$=id=>document.getElementById(id),canvas=$("game");
+const scene=new T.Scene();scene.background=new T.Color(0x8fa5ac);scene.fog=new T.Fog(0x8fa5ac,420,1900);
+const camera=new T.PerspectiveCamera(68,innerWidth/innerHeight,.1,2600),touch=matchMedia("(pointer:coarse)").matches||navigator.maxTouchPoints>0;
+const renderer=new T.WebGLRenderer({canvas,antialias:!touch,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio||1,touch?1.25:1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!touch;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.24;
+scene.add(new T.HemisphereLight(0xc9e5f0,0x343d36,2.35));const sun=new T.DirectionalLight(0xffd6a8,3.25);sun.position.set(-320,520,220);sun.castShadow=!touch;sun.shadow.mapSize.set(touch?512:1536,touch?512:1536);sun.shadow.camera.left=-850;sun.shadow.camera.right=850;sun.shadow.camera.top=850;sun.shadow.camera.bottom=-850;scene.add(sun);const fill=new T.DirectionalLight(0x9bc8d4,.65);fill.position.set(350,120,-260);scene.add(fill);
+const city=new CityWorld(T,scene).build(),playerCar=new Vehicle(T,scene,{x:0,z:15,yaw:0,color:0xc84f36,maxSpeed:82,acceleration:30});
+const avatar=new T.Group(),body=new T.Mesh(new T.CapsuleGeometry(.38,.85,4,8),new T.MeshStandardMaterial({color:0x263c48,roughness:.8})),head=new T.Mesh(new T.SphereGeometry(.25,12,10),new T.MeshStandardMaterial({color:0xc18d68}));body.position.y=1.05;head.position.y=1.78;avatar.add(body,head);avatar.position.set(0,0,21);scene.add(avatar);
+const traffic=new TrafficWorld(T,scene,city).build(),audio=new AudioSystem(),keys=new Set(),controls={forward:false,backward:false,left:false,right:false,boost:false,handbrake:false},touchControls={forward:false,backward:false,left:false,right:false,boost:false,handbrake:false};
+let driving=true,cameraMode=0,cameraYaw=0,cameraPitch=.18,mouseDown=false,lastTime=performance.now(),cash=1250,policeHeat=0,selectedRace=RACES[0],checkpointIndex=0,lap=1,raceActive=false,raceFinished=false,raceStartAt=0,raceElapsed=0;
+const missionTarget=new T.Vector3(...selectedRace.checkpoints[0]),marker=new T.Mesh(new T.TorusGeometry(8,.8,10,48),new T.MeshBasicMaterial({color:0xffc45e}));marker.rotation.x=Math.PI/2;marker.position.copy(missionTarget);marker.position.y=1.2;scene.add(marker);
+function setText(id,value){const el=$(id);if(el)el.textContent=value;}
+function formatTime(ms){const s=Math.floor(ms/1000),m=Math.floor(s/60);return String(m).padStart(2,"0")+":"+String(s%60).padStart(2,"0")+"."+String(Math.floor(ms%1000/10)).padStart(2,"0");}
+function currentProgress(){return (lap-1)*selectedRace.checkpoints.length+checkpointIndex;}
+function updateHUD(){const speed=Math.round(Math.abs(playerCar.speed)*3.6);setText("speedValue",String(speed).padStart(3,"0"));setText("gearValue",playerCar.speed<-.5?"R":speed<2?"N":speed<32?"1":speed<62?"2":"3");setText("cashValue","$"+cash.toLocaleString("en-US"));setText("missionValue",raceFinished?"RACE COMPLETE":"LAP "+Math.min(lap,selectedRace.laps)+" / "+selectedRace.laps+" · CP "+(checkpointIndex+1)+"/"+selectedRace.checkpoints.length);setText("heatValue","★".repeat(Math.min(5,Math.ceil(policeHeat)))+"☆".repeat(5-Math.min(5,Math.ceil(policeHeat))));setText("raceTimer",formatTime(raceElapsed));setText("raceStatus",raceFinished?"FINISH":raceActive?"RACE LIVE":"READY");$("enterHint").classList.toggle("hidden",!driving);$("exitHint").classList.toggle("hidden",driving);const board=traffic.leaderboard(currentProgress());$("leaderboard").innerHTML=board.map((r,i)=>'<div class="leader-row '+(r.name==="YOU"?"you":"")+'"><span>'+(i+1)+'. '+r.name+'</span><b>'+r.progress+'</b></div>').join("");}
+function clearInputs(){for(const k of Object.keys(controls))controls[k]=false;for(const k of Object.keys(touchControls))touchControls[k]=false;}
+function enterCar(){driving=true;avatar.visible=false;setText("modeLabel","DRIVER");setText("toast","VEHICLE ENTERED");updateHUD();}
+function exitCar(){if(Math.abs(playerCar.speed)>3)return;driving=false;avatar.visible=true;const side=new T.Vector3(3,0,0).applyAxisAngle(new T.Vector3(0,1,0),playerCar.yaw);avatar.position.copy(playerCar.position).add(side);setText("modeLabel","ON FOOT");setText("toast","ON FOOT · WALK TO YOUR VEHICLE");updateHUD();}
+function toggleVehicle(){if(driving)exitCar();else if(avatar.position.distanceTo(playerCar.position)<9)enterCar();else setText("toast","GET CLOSER TO YOUR VEHICLE");}
+function resetRace(){checkpointIndex=0;lap=1;raceActive=false;raceFinished=false;raceElapsed=0;raceStartAt=0;playerCar.position.set(0,0,15);playerCar.yaw=0;playerCar.speed=0;playerCar.steer=0;driving=true;avatar.visible=false;missionTarget.set(...selectedRace.checkpoints[0]);marker.position.set(missionTarget.x,1.2,missionTarget.z);setText("toast","RACE GRID · GET READY");updateHUD();}
+function chooseRace(id){selectedRace=RACES.find(r=>r.id===id)||RACES[0];missionTarget.set(...selectedRace.checkpoints[0]);marker.position.set(missionTarget.x,1.2,missionTarget.z);setText("raceName",selectedRace.name);setText("raceSubtitle",selectedRace.subtitle);resetRace();}
+function beginRace(){resetRace();let count=3;setText("toast","RACE STARTS IN 3");const tick=()=>{audio.countdown();if(count>1){count--;setText("toast","RACE STARTS IN "+count);setTimeout(tick,850);}else{raceActive=true;raceStartAt=performance.now();audio.go();setText("toast","GO GO GO!");}};setTimeout(tick,850);}
+function bindHold(id,key){const el=$(id);if(!el)return;const on=e=>{e.preventDefault();touchControls[key]=true;el.classList.add("pressed");},off=e=>{e.preventDefault();touchControls[key]=false;el.classList.remove("pressed");};el.addEventListener("pointerdown",on);["pointerup","pointercancel","pointerleave"].forEach(n=>el.addEventListener(n,off));}
+function bind(){window.addEventListener("keydown",e=>{keys.add(e.code);if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))e.preventDefault();if(e.code==="KeyE"&&!e.repeat)toggleVehicle();if(e.code==="KeyC"&&!e.repeat)cameraMode=(cameraMode+1)%2;if(e.code==="KeyH"&&!e.repeat)audio.tone(220,.45,"sawtooth",.2);});window.addEventListener("keyup",e=>keys.delete(e.code));window.addEventListener("blur",()=>{keys.clear();clearInputs();});canvas.addEventListener("pointerdown",e=>{if(e.button===2)mouseDown=true;});window.addEventListener("pointerup",()=>mouseDown=false);window.addEventListener("pointermove",e=>{if(mouseDown){cameraYaw-=e.movementX*.004;cameraPitch=Math.max(-.05,Math.min(.72,cameraPitch+e.movementY*.003));}});canvas.addEventListener("contextmenu",e=>e.preventDefault());bindHold("accelerateBtn","forward");bindHold("reverseBtn","backward");bindHold("leftBtn","left");bindHold("rightBtn","right");bindHold("boostBtn","boost");bindHold("brakeBtn","handbrake");$("enterExitBtn").addEventListener("click",toggleVehicle);$("cameraBtn").addEventListener("click",()=>cameraMode=(cameraMode+1)%2);$("startBtn").addEventListener("click",()=>{audio.start();$("startScreen").classList.add("hidden");$("gameUI").classList.remove("hidden");beginRace();});$("raceSelect").addEventListener("change",e=>chooseRace(e.target.value));$("resetBtn").addEventListener("click",beginRace);$("soundBtn").addEventListener("click",()=>{audio.start();const muted=audio.toggleMute();setText("soundBtn",muted?"SOUND OFF":"SOUND ON");});$("hornBtn").addEventListener("click",()=>{audio.start();audio.tone(220,.45,"sawtooth",.2);});if(touch)$("mobileControls").classList.remove("hidden");}
+function update(dt){controls.forward=touchControls.forward||keys.has("KeyW")||keys.has("ArrowUp");controls.backward=touchControls.backward||keys.has("KeyS")||keys.has("ArrowDown");controls.left=touchControls.left||keys.has("KeyA")||keys.has("ArrowLeft");controls.right=touchControls.right||keys.has("KeyD")||keys.has("ArrowRight");controls.boost=touchControls.boost||keys.has("ShiftLeft")||keys.has("ShiftRight");controls.handbrake=touchControls.handbrake||keys.has("Space");
+ if(driving){const before=playerCar.speed;playerCar.update(dt,controls,city);if(Math.abs(before)>8&&Math.abs(playerCar.speed)<Math.abs(before)*.35)audio.crash();if(raceActive&&!raceFinished&&playerCar.position.distanceTo(missionTarget)<15){audio.checkpoint();checkpointIndex++;if(checkpointIndex>=selectedRace.checkpoints.length){checkpointIndex=0;lap++;if(lap>selectedRace.laps){raceFinished=true;raceActive=false;cash+=selectedRace.reward;setText("toast","RACE WON · +$"+selectedRace.reward.toLocaleString());}else setText("toast","LAP "+(lap-1)+" COMPLETE · KEEP PUSHING");}else setText("toast","CHECKPOINT CLEARED");if(!raceFinished){missionTarget.set(...selectedRace.checkpoints[checkpointIndex]);marker.position.set(missionTarget.x,1.2,missionTarget.z);}}if(Math.abs(playerCar.speed)>50)policeHeat=Math.min(5,policeHeat+dt*.012);else policeHeat=Math.max(0,policeHeat-dt*.004);audio.update(playerCar.speed,controls.forward,controls.handbrake&&Math.abs(playerCar.speed)>18);
+ }else{const move=new T.Vector3((keys.has("KeyD")?1:0)-(keys.has("KeyA")?1:0),0,(keys.has("KeyS")?1:0)-(keys.has("KeyW")?1:0));if(touchControls.forward||touchControls.backward||touchControls.left||touchControls.right){move.x+=(touchControls.right?1:0)-(touchControls.left?1:0);move.z+=(touchControls.backward?1:0)-(touchControls.forward?1:0);}if(move.lengthSq()){move.normalize().multiplyScalar(9*dt).applyAxisAngle(new T.Vector3(0,1,0),cameraYaw);const nx=avatar.position.x+move.x,nz=avatar.position.z+move.z;if(!city.blocked(nx,nz,.5)){avatar.position.x=nx;avatar.position.z=nz;}}}
+ traffic.update(dt,playerCar,raceActive);const focus=driving?playerCar.position:avatar.position,yaw=driving?playerCar.yaw+cameraYaw:cameraYaw,distance=cameraMode===0?11:18,desired=new T.Vector3(focus.x-Math.sin(yaw)*distance,focus.y+4+cameraPitch*8,focus.z-Math.cos(yaw)*distance);camera.position.lerp(desired,1-Math.pow(.0008,dt));camera.lookAt(focus.x,focus.y+1.1,focus.z+1.5);marker.rotation.z+=dt*.7;if(raceActive)raceElapsed=performance.now()-raceStartAt;updateHUD();clearInputs();}
+function frame(now){const dt=Math.min(.04,(now-lastTime)/1000);lastTime=now;update(dt);renderer.render(scene,camera);requestAnimationFrame(frame);}
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);if(touch)renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));}
+window.addEventListener("resize",resize);bind();chooseRace("downtown");camera.position.set(0,7,28);camera.lookAt(0,0,0);$("loadingScreen").classList.add("done");requestAnimationFrame(frame);
