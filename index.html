@@ -60,7 +60,7 @@
       } catch (error) {
         console.error("LAST ALIVE startup failed:", error);
         loader.classList.add("error");
-        loader.innerHTML = '<div class="loader-mark">LAST<span> / </span>ALIVE</div><p class="boot-error">CITY LOAD FAILED</p><small>Check internet and reload. If this repeats, send this screen to support.</small><button onclick="location.reload()" class="start-btn">RETRY ↻</button>';
+        loader.innerHTML = '<div class="loader-mark">LAST<span> / </span>ALIVE</div><p class="boot-error">CITY LOAD FAILED</p><small style="max-width:90%;overflow-wrap:anywhere;text-align:center">' + String(error && (error.stack || error.message) || error) + '</small><button onclick="location.reload()" class="start-btn">RETRY ↻</button>';
       }
     })();
   </script>
