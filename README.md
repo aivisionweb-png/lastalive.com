@@ -1,28 +1,29 @@
-# LAST ALIVE — modular browser battle royale
+# LAST ALIVE — The Last City (Open World Edition)
 
-This version splits the game into focused modules while keeping the current dark tactical visual direction.
+LAST ALIVE is now an open-world city driving prototype built on the repository's existing Three.js foundation.
 
-## Structure
-- `index.html` — shell, HUD, mobile controls
-- `style.css` — responsive UI
-- `js/config.js` — game constants and weapon definitions
-- `js/input.js` — keyboard, mouse and touch input
-- `js/map.js` — procedural world and collision volumes
-- `js/player.js` — first-person controller, gravity, sprint, crouch, jump, HP/armor
-- `js/weapons.js` — AR, pistol, shotgun, ammo, reload, ray hits, tracers
-- `js/bots.js` — bot spawning, chase and shooting
-- `js/loot.js` — ammo, medkits, armor pickups
-- `js/zone.js` — multi-phase shrinking safe zone
-- `js/minimap.js` — minimap renderer
-- `js/audio.js` — WebAudio placeholder sound system
-- `js/ui.js` — HUD, result screen, kill feed, damage feedback
-- `js/network.js` — multiplayer client interface
-- `js/match.js` — match lifecycle/timer
-- `js/debug.js` — production-disabled debug hooks
-- `js/main.js` — composition/root game loop
-- `backend/` — Socket.IO server foundation for authoritative multiplayer work
+## Current playable systems
+- Procedural-feeling city grid with avenues, varied buildings, parks, street furniture and a central landmark.
+- Third-person arcade vehicle handling with acceleration, reverse, steering, braking, handbrake drift input and boost.
+- Walk mode with enter/exit vehicle interaction.
+- Checkpoint circuit with cash rewards.
+- Desktop keyboard/mouse controls and touch controls.
+- Responsive speed, gear, cash, mission and heat HUD.
 
-## Run
-Deploy the folder as a static site on Vercel, or serve it from a local HTTP server. ES modules should not be opened with `file://`.
+## Controls
+- W / S: accelerate / reverse
+- A / D: steer
+- Shift: boost
+- Space: handbrake
+- E: enter / exit vehicle (exit only at low speed)
+- C: change camera distance
+- Hold right mouse button and move: orbit camera
+- Mobile: on-screen steering, pedals, boost and enter/exit.
 
-Three.js and Socket.IO are loaded from stable public CDNs in `index.html`.
+## Run locally
+Serve this folder over HTTP (ES modules require HTTP); for example, use VS Code Live Server or `npx serve .`.
+
+Three.js r159 is loaded from jsDelivr in `index.html`. No build step is required.
+
+## Notes
+This is the first playable open-world conversion milestone. Police AI, traffic simulation, mission variety, persistent garage/vehicle ownership, and production-grade physics remain future work. The legacy battle-royale modules are retained in the repository for history and rollback, but are no longer imported by the game entry point.
