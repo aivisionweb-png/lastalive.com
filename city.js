@@ -1,6 +1,7 @@
 export class CityWorld {
-  constructor(T, scene) {
+  constructor(T, scene, lowPower = false) {
     this.T = T;
+    this.lowPower = lowPower;
     this.scene = scene;
     this.root = new T.Group();
     this.colliders = [];
@@ -41,7 +42,7 @@ export class CityWorld {
     for (let p = -900; p <= 900; p += 180) {
       this.addBox(p, 0.01, 0, 34, 0.12, 1900, road);
       this.addBox(0, 0.01, p, 1900, 0.12, 34, road);
-      for (let q = -880; q <= 880; q += 48) {
+      for (let q = -880; q <= 880; q += (this.lowPower ? 144 : 48)) {
         this.addBox(p, 0.085, q, 0.22, 0.025, 17, line);
         this.addBox(q, 0.085, p, 17, 0.025, 0.22, line);
       }
@@ -66,7 +67,7 @@ export class CityWorld {
         }
         continue;
       }
-      const count = 2 + Math.floor(Math.random() * 3);
+      const count = this.lowPower ? 1 : 2 + Math.floor(Math.random() * 3);
       for (let i = 0; i < count; i++) {
         const w = 24 + Math.random() * 36, d = 25 + Math.random() * 38;
         const x = cx + (Math.random() - 0.5) * 105, z = cz + (Math.random() - 0.5) * 105;
@@ -74,10 +75,12 @@ export class CityWorld {
         const color = colors[Math.floor(Math.random() * colors.length)];
         this.addBox(x, 0, z, w, h, d, this.mat(color, 0.72, 0.18), true);
         this.addBox(x, h, z, w * 0.92, 1.1, d * 0.92, this.mat(0x252f33, 0.4, 0.5));
-        const facade = new T.Mesh(new T.BoxGeometry(w * 0.78, h * 0.7, 0.18), glass);
-        facade.position.set(x, h * 0.52, z - d / 2 - 0.12); this.root.add(facade);
-        const roof = new T.Mesh(new T.BoxGeometry(w * 0.3, 2.4, d * 0.25), this.mat(0x303b3c, 0.55, 0.5));
-        roof.position.set(x + w * 0.18, h + 1.2, z); this.root.add(roof);
+        if (!this.lowPower) {
+          const facade = new T.Mesh(new T.BoxGeometry(w * 0.78, h * 0.7, 0.18), glass);
+          facade.position.set(x, h * 0.52, z - d / 2 - 0.12); this.root.add(facade);
+          const roof = new T.Mesh(new T.BoxGeometry(w * 0.3, 2.4, d * 0.25), this.mat(0x303b3c, 0.55, 0.5));
+          roof.position.set(x + w * 0.18, h + 1.2, z); this.root.add(roof);
+        }
       }
     }
 
@@ -88,13 +91,13 @@ export class CityWorld {
     const beacon = new T.PointLight(0xffb45e, 65, 180); beacon.position.set(70, 205, -75); this.root.add(beacon);
 
     // Street lamps along main avenues.
-    for (let p = -840; p <= 840; p += 120) for (const side of [-1, 1]) {
+    for (let p = -840; p <= 840; p += (this.lowPower ? 240 : 120)) for (const side of [-1, 1]) {
       const x = p, z = side * 29;
       const pole = new T.Mesh(new T.CylinderGeometry(0.22, 0.3, 8, 6), this.mat(0x303b3d, 0.45, 0.7));
       pole.position.set(x, 4, z); this.root.add(pole);
       const arm = new T.Mesh(new T.BoxGeometry(3.5, 0.22, 0.22), this.mat(0x303b3d));
       arm.position.set(x + 1.5, 7.7, z); this.root.add(arm);
-      const lamp = new T.PointLight(0xffd39a, 8, 38); lamp.position.set(x + 2.8, 7.3, z); this.root.add(lamp);
+      if (!this.lowPower) { const lamp = new T.PointLight(0xffd39a, 8, 38); lamp.position.set(x + 2.8, 7.3, z); this.root.add(lamp); }
     }
 
     // New highway ring, airport runway and industrial container district.
@@ -103,7 +106,7 @@ export class CityWorld {
     this.addBox(0, 0.015, -735, 1850, 0.13, 48, highway);
     this.addBox(735, 0.015, 0, 48, 0.13, 1850, highway);
     this.addBox(-735, 0.015, 0, 48, 0.13, 1850, highway);
-    for(let p=-880;p<=880;p+=38){this.addBox(p,.09,735,.22,.025,17,highwayLine);this.addBox(p,.09,-735,.22,.025,17,highwayLine);this.addBox(735,.09,p,17,.025,.22,highwayLine);this.addBox(-735,.09,p,17,.025,.22,highwayLine);}
+    for(let p=-880;p<=880;p+=(this.lowPower?114:38)){this.addBox(p,.09,735,.22,.025,17,highwayLine);this.addBox(p,.09,-735,.22,.025,17,highwayLine);this.addBox(735,.09,p,17,.025,.22,highwayLine);this.addBox(-735,.09,p,17,.025,.22,highwayLine);}
     const containerColors=[0x9b5947,0x476d78,0xb18b4f,0x536d58];
     for(let i=0;i<14;i++){const x=-790+(i%4)*34,z=-790+Math.floor(i/4)*30,c=containerColors[i%containerColors.length];this.addBox(x,0,z,28,8,11,this.mat(c,.72,.32),true);}
     this.addBox(-700,0,-700,110,13,42,this.mat(0x35474a,.55,.25),true);
