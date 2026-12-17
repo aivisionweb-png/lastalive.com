@@ -1,1005 +1,149 @@
-import { CONFIG, WEAPONS } from "./config.js?v=20261124-5";
-import { InputController } from "./input.js?v=20261124-5";
-import { WorldMap } from "./map.js?v=20261124-5";
-import { PlayerController } from "./player.js?v=20261124-5";
-import { WeaponSystem } from "./weapons.js?v=20261124-5";
-import { BotManager } from "./bots.js?v=20261124-5";
-import { LootSystem } from "./loot.js?v=20261124-5";
-import { SafeZone } from "./zone.js?v=20261124-5";
-import { AudioSystem } from "./audio.js?v=20261124-5";
-import { UI } from "./ui.js?v=20261124-5";
-import { Minimap } from "./minimap.js?v=20261124-5";
-import { NetworkClient } from "./network.js?v=20261124-5";
-import { MatchState } from "./match.js?v=20261124-5";
-import { DebugTools } from "./debug.js?v=20261124-5";
-import { BattleRoyaleSystem } from "./battleRoyale.js?v=20261124-5";
-import { MultiplayerAvatars } from "./multiplayer.js?v=20261124-5";
+import { CityWorld } from "./city.js";
+import { Vehicle } from "./vehicle.js";
 
 const T = window.THREE;
+const $ = id => document.getElementById(id);
+const canvas = $("game");
+const scene = new T.Scene();
+scene.background = new T.Color(0x9aa9ae);
+scene.fog = new T.Fog(0x9aa9ae, 360, 1750);
+const camera = new T.PerspectiveCamera(68, innerWidth / innerHeight, 0.1, 2200);
+const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+const touch = matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints > 0;
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, touch ? 1.25 : 1.7));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = !touch;
+renderer.shadowMap.type = T.PCFSoftShadowMap;
+renderer.outputColorSpace = T.SRGBColorSpace;
+renderer.toneMapping = T.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.18;
 
-let scene;
-let camera;
-let renderer;
-let clock;
+scene.add(new T.HemisphereLight(0xc7e3ed, 0x3a4035, 2.2));
+const sun = new T.DirectionalLight(0xffd2a0, 3.1);
+sun.position.set(-320, 520, 220); sun.castShadow = !touch; sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.left = -600; sun.shadow.camera.right = 600; sun.shadow.camera.top = 600; sun.shadow.camera.bottom = -600; scene.add(sun);
 
-let input;
-let map;
-let player;
-let weapons;
-let bots;
-let loot;
-let zone;
-let audio;
-let network;
-let match;
-let minimap;
-let debug;
-let battleRoyale;
-let multiplayerAvatars;
+const city = new CityWorld(T, scene).build();
+const playerCar = new Vehicle(T, scene, { x: 0, z: 15, yaw: 0, color: 0xc84f36, maxSpeed: 74 });
+const parked = [
+  new Vehicle(T, scene, { x: 12, z: 20, yaw: Math.PI / 2, color: 0x2e8d9b, maxSpeed: 62 }),
+  new Vehicle(T, scene, { x: -12, z: 20, yaw: -Math.PI / 2, color: 0xd3a44d, maxSpeed: 66 })
+];
+parked.forEach(v => { v.root.scale.setScalar(0.94); v.root.position.y = -0.03; });
 
-let initialized = false;
-let running = false;
-let starting = false;
-let lastPlayerHP = 100;
-let lastFootstep = 0;
+const avatar = new T.Group();
+const body = new T.Mesh(new T.CapsuleGeometry(0.38, 0.85, 4, 8), new T.MeshStandardMaterial({ color: 0x263c48, roughness: 0.8 }));
+body.position.y = 1.05; avatar.add(body);
+const head = new T.Mesh(new T.SphereGeometry(0.25, 12, 10), new T.MeshStandardMaterial({ color: 0xc18d68 }));
+head.position.y = 1.78; avatar.add(head);
+avatar.position.set(0, 0, 21); scene.add(avatar);
 
-const ui = new UI();
-try {
-  ui.bind();
-} catch (error) {
-  console.error(
-    "LAST ALIVE UI BIND ERROR:",
-    error
-  );
+const keys = new Set();
+const controls = { forward: false, backward: false, left: false, right: false, boost: false, handbrake: false };
+let driving = true, cameraMode = 0, cameraYaw = 0, cameraPitch = 0.18, mouseDown = false, lastTime = performance.now();
+let cash = 1250, missionProgress = 0, missionTarget = new T.Vector3(0, 0, -390), missionDone = false, policeHeat = 0;
+const checkpoints = [
+  new T.Vector3(0,0,-390), new T.Vector3(360,0,-360), new T.Vector3(360,0,360),
+  new T.Vector3(-360,0,360), new T.Vector3(-360,0,-360)
+];
+const marker = new T.Mesh(new T.TorusGeometry(8, 0.8, 10, 48), new T.MeshBasicMaterial({ color: 0xffc45e }));
+marker.rotation.x = Math.PI / 2; marker.position.copy(missionTarget); marker.position.y = 1.2; scene.add(marker);
+
+function setText(id, value) { const el = $(id); if (el) el.textContent = value; }
+function updateHUD() {
+  const speed = Math.round(Math.abs(playerCar.speed) * 3.6);
+  setText("speedValue", String(speed).padStart(3, "0"));
+  setText("gearValue", playerCar.speed < -0.5 ? "R" : speed < 2 ? "N" : speed < 28 ? "1" : speed < 58 ? "2" : "3");
+  setText("cashValue", "$" + cash.toLocaleString("en-US"));
+  setText("missionValue", missionDone ? "CITY CIRCUIT COMPLETE" : "CHECKPOINT " + (missionProgress + 1) + " / " + checkpoints.length);
+  setText("heatValue", "★".repeat(Math.min(5, Math.ceil(policeHeat))) + "☆".repeat(5 - Math.min(5, Math.ceil(policeHeat))));
+  $("enterHint").classList.toggle("hidden", !driving);
+  $("exitHint").classList.toggle("hidden", driving);
 }
-
-const $ = id =>
-  document.getElementById(id);
-
-window.__LAST_ALIVE_READY = false;
-window.__LAST_ALIVE_GAME_INITIALIZED = false;
-window.__LAST_ALIVE_MATCH_RUNNING = false;
-
-function status(text, error = false) {
-  const el = $("bootStatus");
-
-  if (!el) return;
-
-  el.textContent = text;
-  el.classList.toggle(
-    "error",
-    error
-  );
+function resetControls() { for (const k of ["forward","backward","left","right","boost","handbrake"]) controls[k] = false; }
+function enterCar() { driving = true; avatar.visible = false; $("modeLabel").textContent = "DRIVER"; setText("toast","VEHICLE ENTERED"); updateHUD(); }
+function exitCar() {
+  if (Math.abs(playerCar.speed) > 3) return;
+  driving = false; avatar.visible = true;
+  const side = new T.Vector3(3, 0, 0).applyAxisAngle(new T.Vector3(0,1,0), playerCar.yaw);
+  avatar.position.copy(playerCar.position).add(side);
+  $("modeLabel").textContent = "ON FOOT";
+  setText("toast","ON FOOT · WALK TO YOUR VEHICLE");
+  updateHUD();
 }
-
-function errorScreen(message) {
-  console.error(
-    "LAST ALIVE ERROR:",
-    message
-  );
-
-  status(
-    "ENGINE ERROR · " + message,
-    true
-  );
-
-  const toast = $("toast");
-
-  if (toast) {
-    toast.textContent =
-      "ERROR · " + message;
-
-    toast.style.opacity = "1";
-  }
+function toggleVehicle() {
+  if (driving) exitCar();
+  else if (avatar.position.distanceTo(playerCar.position) < 9) enterCar();
+  else setText("toast","GET CLOSER TO YOUR VEHICLE");
 }
-
-function initGame() {
-
-  if (initialized) {
-    return;
-  }
-
-  if (!T) {
-    throw new Error(
-      "Three.js failed to load"
-    );
-  }
-
-  /*
-  =========================================
-  SCENE
-  =========================================
-  */
-
-  scene = new T.Scene();
-
-  scene.background = new T.Color(0x07111f);
-
-  scene.fog = new T.Fog(0x07111f, 260, 2100);
-
-  /*
-  =========================================
-  CAMERA — TRUE FIRST PERSON
-  =========================================
-  */
-
-  camera =
-    new T.PerspectiveCamera(
-      76,
-      window.innerWidth /
-        window.innerHeight,
-      0.03,
-      1800
-    );
-
-  camera.rotation.order =
-    "YXZ";
-
-  /*
-  =========================================
-  RENDERER
-  =========================================
-  */
-
-  const canvas =
-    $("game");
-
-  if (!canvas) {
-    throw new Error(
-      "#game canvas missing"
-    );
-  }
-
-  renderer =
-    new T.WebGLRenderer({
-      canvas,
-      antialias: true,
-      powerPreference:
-        "high-performance"
-    });
-
-  renderer.setSize(
-    window.innerWidth,
-    window.innerHeight
-  );
-
-  const touchDevice = matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints > 0;
-  // Keep the mobile GPU workload within a phone-friendly budget.
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touchDevice ? 1.35 : 1.8));
-
-  renderer.outputColorSpace =
-    T.SRGBColorSpace;
-
-  renderer.toneMapping =
-    T.ACESFilmicToneMapping;
-
-  renderer.toneMappingExposure =
-    1.15;
-
-  renderer.shadowMap.enabled = !touchDevice;
-
-  renderer.shadowMap.type =
-    T.PCFSoftShadowMap;
-
-  /*
-  =========================================
-  LIGHTING
-  =========================================
-  */
-
-  const hemi =
-    new T.HemisphereLight(0x9fe7ff, 0x050914, 2.8);
-
-  scene.add(hemi);
-
-  const sun =
-    new T.DirectionalLight(0xffb45e, 4.2);
-
-  sun.position.set(
-    -300,
-    450,
-    180
-  );
-
-  sun.castShadow = true;
-
-  sun.shadow.mapSize.set(1024,1024);
-
-  sun.shadow.camera.left =
-    -900;
-
-  sun.shadow.camera.right =
-    900;
-
-  sun.shadow.camera.top =
-    900;
-
-  sun.shadow.camera.bottom =
-    -900;
-
-  sun.shadow.camera.near =
-    10;
-
-  sun.shadow.camera.far =
-    1500;
-
-  scene.add(sun);
-
-  const rim =
-    new T.DirectionalLight(0x36d9ff, 1.15);
-
-  rim.position.set(
-    500,
-    180,
-    -500
-  );
-
-  scene.add(rim);
-
-  clock =
-    new T.Clock();
-
-  /*
-  =========================================
-  INPUT
-  =========================================
-  */
-
-  input =
-    new InputController();
-
-  input.bind();
-
-  /*
-  =========================================
-  MAP
-  =========================================
-  */
-
-  map =
-    new WorldMap(
-      T,
-      CONFIG
-    );
-
-  scene.add(
-    map.build()
-  );
-
-  /*
-  =========================================
-  PLAYER
-  =========================================
-  */
-
-  player =
-    new PlayerController(
-      T,
-      CONFIG,
-      input,
-      map
-    );
-
-  /*
-  IMPORTANT:
-  player body is NOT added to scene.
-  Only first-person camera is visible.
-  */
-
-  /*
-  =========================================
-  AUDIO
-  =========================================
-  */
-
-  audio =
-    new AudioSystem();
-
-  /*
-  =========================================
-  WEAPONS
-  =========================================
-  */
-
-  weapons =
-    new WeaponSystem(
-      T,
-      WEAPONS,
-      player,
-      ui,
-      audio
-    );
-
-  /*
-  =========================================
-  BOTS
-  =========================================
-  */
-
-  bots =
-    new BotManager(
-      T,
-      CONFIG,
-      map,
-      player,
-      null,
-      ui
-    );
-
-  // Hide combatants while the player is in the starting lobby.
-  bots.bots.forEach(bot => { bot.object.visible = false; });
-
-  bots.onAllDead =
-    () => {
-
-      if (running) {
-        finishMatch(true);
-      }
-
-    };
-
-  /*
-  =========================================
-  LOOT
-  =========================================
-  */
-
-  loot =
-    new LootSystem(
-      T,
-      map,
-      player,
-      ui,
-      weapons
-    );
-
-  loot.spawn(140);
-
-  battleRoyale = new BattleRoyaleSystem(T, scene, player, map, ui, input, CONFIG);
-
-  /*
-  =========================================
-  SAFE ZONE
-  =========================================
-  */
-
-  ui.scene = scene;
-
-  zone =
-    new SafeZone(
-      T,
-      CONFIG,
-      player,
-      ui
-    );
-
-  /*
-  =========================================
-  NETWORK
-  =========================================
-  */
-
-  network =
-    new NetworkClient(
-      CONFIG,
-      ui
-    );
-
-  multiplayerAvatars = new MultiplayerAvatars(T, scene, network, player);
-
-  /*
-  =========================================
-  MATCH
-  =========================================
-  */
-
-  match =
-    new MatchState(
-      ui
-    );
-
-  /*
-  =========================================
-  MINIMAP
-  =========================================
-  */
-
-  const mini =
-    $("minimap");
-
-  if (mini) {
-    minimap =
-      new Minimap(
-        mini,
-        CONFIG.world.size
-      );
-  }
-
-  /*
-  =========================================
-  DEBUG
-  =========================================
-  */
-
-  debug =
-    new DebugTools(
-      CONFIG,
-      {
-        player,
-        bots,
-        zone,
-        network,
-
-        restart() {
-          location.reload();
-        }
-      }
-    );
-
-  window.addEventListener(
-    "resize",
-    resize
-  );
-
-  // Starting lobby camera: show the actual playable character in the 3D world.
-  player.setCameraMode("TPP");
-  player.character.visible = true;
-  camera.position.set(
-    player.object.position.x + 7.5,
-    4.2,
-    player.object.position.z + 7.5
-  );
-  camera.lookAt(
-    player.object.position.x,
-    1.25,
-    player.object.position.z
-  );
-
-  initialized = true;
-
-  window.__LAST_ALIVE_GAME_INITIALIZED =
-    true;
-
-  console.log(
-    "LAST ALIVE ENGINE INITIALIZED"
-  );
+function bindHold(id, key) {
+  const el = $(id); if (!el) return;
+  const on = e => { e.preventDefault(); controls[key] = true; el.classList.add("pressed"); };
+  const off = e => { e.preventDefault(); controls[key] = false; el.classList.remove("pressed"); };
+  el.addEventListener("pointerdown", on); ["pointerup","pointercancel","pointerleave"].forEach(n => el.addEventListener(n, off));
 }
-
-function startMatch() {
-
-  if (
-    starting ||
-    running
-  ) {
-    return;
-  }
-
-  starting = true;
-
-  try {
-
-    if (!initialized) {
-
-      status(
-        "BUILDING DISTRICT 09..."
-      );
-
-      initGame();
-
-    }
-
-    const inputName =
-      $("playerName");
-
-    const name =
-      inputName?.value.trim() ||
-      "PLAYER";
-
-    audio.start();
-
-    /*
-    RESET PLAYER
-    */
-
-    player.hp = 100;
-    lastPlayerHP = 100;
-    player.armor = 75;
-    player.kills = 0;
-    player.alive = true;
-    player.stamina = 100;
-    // Mobile battle-royale controls default to an over-the-shoulder TPP camera.
-    const mobileTPP = input.mobile || matchMedia("(pointer:coarse)").matches;
-    player.cameraMode = mobileTPP ? "TPP" : "FPP";
-    player.setCameraMode(player.cameraMode);
-    battleRoyale?.start();
-    bots.bots.forEach(bot => {
-      bot.object.visible = false;
-      bot.alive = true;
-      bot.hp = 100;
-      bot.armor = 50;
-    });
-    bots.relocateAroundPlayer?.();
-
-    player.yaw =
-      0;
-
-    player.pitch =
-      -0.04;
-
-    /*
-    RESET WEAPON
-    */
-
-    weapons.switch(0);
-
-    /*
-    MATCH
-    */
-
-    match.begin();
-
-    ui.start(name);
-
-    running = true;
-
-    window.__LAST_ALIVE_MATCH_RUNNING =
-      true;
-
-    /*
-    NETWORK
-    */
-
-    try {
-      network.connect(name);
-    } catch (e) {
-      console.warn(
-        "Network unavailable:",
-        e
-      );
-    }
-
-    /*
-    POINTER LOCK
-    */
-
-    if (
-      window.innerWidth > 700
-    ) {
-
-      setTimeout(() => {
-
-        $("game")
-          ?.requestPointerLock?.();
-
-      }, 150);
-
-    }
-
-    clock.start();
-
-    ui.hp(player.hp);
-    ui.armor(player.armor);
-
-    ui.alive(
-      bots.alive() + 1 + (network?.remotePlayers?.size || 0)
-    );
-
-    ui.compass?.(player.yaw);
-    ui.scope?.(player.cameraMode==="FPP" && input.isAim(), weapons.current);
-    ui.toast(mobileTPP ? "TPP CAMERA · SURVIVE THE LAST CITY" : "V = FPP / TPP · SURVIVE THE LAST CITY");
-
-    ui.weapon(
-      weapons.current,
-      false
-    );
-    ui.setWeaponIndex?.(weapons.index);
-
-    status(
-      "MATCH LIVE · SURVIVE"
-    );
-
-  } catch (e) {
-
-    running = false;
-
-    window.__LAST_ALIVE_MATCH_RUNNING =
-      false;
-
-    errorScreen(
-      e?.message ||
-      "Match failed"
-    );
-
-  } finally {
-
-    starting = false;
-
-  }
+function bind() {
+  window.addEventListener("keydown", e => {
+    keys.add(e.code);
+    if (["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code)) e.preventDefault();
+    if (e.code === "KeyE" && !e.repeat) toggleVehicle();
+    if (e.code === "KeyC" && !e.repeat) cameraMode = (cameraMode + 1) % 2;
+  });
+  window.addEventListener("keyup", e => keys.delete(e.code));
+  window.addEventListener("blur", () => { keys.clear(); resetControls(); });
+  canvas.addEventListener("pointerdown", e => { if (e.button === 2) mouseDown = true; });
+  window.addEventListener("pointerup", () => mouseDown = false);
+  window.addEventListener("pointermove", e => { if (mouseDown) { cameraYaw -= e.movementX * 0.004; cameraPitch = Math.max(-0.05, Math.min(0.72, cameraPitch + e.movementY * 0.003)); } });
+  canvas.addEventListener("contextmenu", e => e.preventDefault());
+  bindHold("accelerateBtn","forward"); bindHold("reverseBtn","backward");
+  bindHold("leftBtn","left"); bindHold("rightBtn","right");
+  bindHold("boostBtn","boost"); bindHold("brakeBtn","handbrake");
+  $("enterExitBtn").addEventListener("click", toggleVehicle);
+  $("cameraBtn").addEventListener("click", () => cameraMode = (cameraMode + 1) % 2);
+  $("startBtn").addEventListener("click", () => { $("startScreen").classList.add("hidden"); $("gameUI").classList.remove("hidden"); setText("toast","WELCOME TO THE LAST CITY"); });
+  $("resetBtn").addEventListener("click", () => { playerCar.position.set(0,0,15); playerCar.yaw = 0; playerCar.speed = 0; driving = true; avatar.visible = false; missionProgress = 0; missionDone = false; cash = 1250; policeHeat = 0; missionTarget.copy(checkpoints[0]); marker.position.set(missionTarget.x,1.2,missionTarget.z); });
+  if (touch) $("mobileControls").classList.remove("hidden");
 }
-
-function finishMatch(win) {
-
-  if (!running) {
-    return;
+function update(dt) {
+  controls.forward = controls.forward || keys.has("KeyW") || keys.has("ArrowUp");
+  controls.backward = controls.backward || keys.has("KeyS") || keys.has("ArrowDown");
+  controls.left = controls.left || keys.has("KeyA") || keys.has("ArrowLeft");
+  controls.right = controls.right || keys.has("KeyD") || keys.has("ArrowRight");
+  controls.boost = controls.boost || keys.has("ShiftLeft") || keys.has("ShiftRight");
+  controls.handbrake = controls.handbrake || keys.has("Space");
+  if (driving) {
+    playerCar.update(dt, controls, city);
+    const target = playerCar.position.clone();
+    if (!missionDone && target.distanceTo(missionTarget) < 13) {
+      missionProgress++;
+      cash += 500;
+      if (missionProgress >= checkpoints.length) { missionDone = true; cash += 2500; setText("toast","CITY CIRCUIT COMPLETE · BONUS $2,500"); }
+      else { missionTarget.copy(checkpoints[missionProgress]); setText("toast","CHECKPOINT CLEARED · +$500"); }
+      marker.position.set(missionTarget.x, 1.2, missionTarget.z);
+    }
+    if (Math.abs(playerCar.speed) > 45) policeHeat = Math.min(5, policeHeat + dt * 0.012);
+    else policeHeat = Math.max(0, policeHeat - dt * 0.004);
+  } else {
+    const move = new T.Vector3((keys.has("KeyD")?1:0)-(keys.has("KeyA")?1:0),0,(keys.has("KeyS")?1:0)-(keys.has("KeyW")?1:0));
+    if (move.lengthSq()) { move.normalize().multiplyScalar(9 * dt); move.applyAxisAngle(new T.Vector3(0,1,0), cameraYaw); const nx=avatar.position.x+move.x,nz=avatar.position.z+move.z; if(!city.blocked(nx,nz,0.5)){avatar.position.x=nx;avatar.position.z=nz;} }
+    if (keys.has("KeyE") && avatar.position.distanceTo(playerCar.position)<9) enterCar();
   }
-
-  running = false;
-
-  window.__LAST_ALIVE_MATCH_RUNNING =
-    false;
-
-  document.exitPointerLock?.();
-
-  const alive =
-    bots?.alive() || 0;
-
-  const place =
-    win
-      ? 1
-      : Math.max(
-          2,
-          alive + 1
-        );
-
-  match.end(
-    win,
-    player.kills,
-    place
-  );
+  const focus = driving ? playerCar.position : avatar.position;
+  const yaw = driving ? playerCar.yaw + cameraYaw : cameraYaw;
+  const distance = cameraMode === 0 ? 10 : 16;
+  const desired = new T.Vector3(focus.x - Math.sin(yaw)*distance, focus.y + 4 + cameraPitch*8, focus.z - Math.cos(yaw)*distance);
+  camera.position.lerp(desired, 1 - Math.pow(0.0008, dt));
+  camera.lookAt(focus.x, focus.y + 1.1, focus.z + 1.5);
+  marker.rotation.z += dt * 0.7;
+  updateHUD();
+  resetControls();
 }
-
-function restart() {
-  location.reload();
+function frame(now) {
+  const dt = Math.min(0.04, (now - lastTime) / 1000); lastTime = now;
+  update(dt); renderer.render(scene, camera); requestAnimationFrame(frame);
 }
-
-function bindUI() {
-
-  const play =
-    $("playBtn");
-
-  if (!play) {
-    throw new Error(
-      "playBtn not found"
-    );
-  }
-
-  play.addEventListener(
-    "click",
-    e => {
-
-      e.preventDefault();
-
-      startMatch();
-
-    }
-  );
-
-  const name =
-    $("playerName");
-
-  name?.addEventListener(
-    "keydown",
-    e => {
-
-      if (
-        e.key === "Enter"
-      ) {
-        e.preventDefault();
-        startMatch();
-      }
-
-    }
-  );
-
-  $("againBtn")
-    ?.addEventListener(
-      "click",
-      restart
-    );
-
-  $("lobbyBtn")
-    ?.addEventListener(
-      "click",
-      () => {
-
-        running = false;
-
-        window.__LAST_ALIVE_MATCH_RUNNING =
-          false;
-
-        document.exitPointerLock?.();
-
-        ui.lobby();
-
-      }
-    );
-
-  /*
-  WEAPON SWITCH
-  */
-
-  window.addEventListener(
-    "keydown",
-    e => {
-
-      if (!running) return;
-
-      const n =
-        Number(
-          e.key
-        );
-
-      if (
-        n >= 1 &&
-        n <= 6
-      ) {
-
-        weapons.switch(
-          n - 1
-        );
-
-      }
-
-      if (
-        e.code === "KeyR"
-      ) {
-
-        weapons.reload();
-
-      }
-
-    }
-  );
-
-  /*
-  POINTER LOCK
-  */
-
-  $("game")
-    ?.addEventListener(
-      "click",
-      () => {
-
-        if (!running) return;
-
-        $("game")
-          ?.requestPointerLock?.();
-
-      }
-    );
-}
-
-function resize() {
-
-  if (
-    !camera ||
-    !renderer
-  ) {
-    return;
-  }
-
-  camera.aspect =
-    window.innerWidth /
-    window.innerHeight;
-
-  camera.updateProjectionMatrix();
-
-  renderer.setSize(
-    window.innerWidth,
-    window.innerHeight
-  );
-}
-
-function loop() {
-
-  requestAnimationFrame(
-    loop
-  );
-
-  if (
-    !renderer ||
-    !clock
-  ) {
-    return;
-  }
-
-  const dt =
-    Math.min(
-      clock.getDelta(),
-      0.05
-    );
-
-  if (!running && initialized && camera && player) {
-    // Slow cinematic orbit while waiting in the starting lobby.
-    const t = performance.now() * 0.00018;
-    const r = 7.5;
-    camera.position.set(
-      player.object.position.x + Math.cos(t) * r,
-      3.6,
-      player.object.position.z + Math.sin(t) * r
-    );
-    camera.lookAt(
-      player.object.position.x,
-      1.2,
-      player.object.position.z
-    );
-    player.character.rotation.y = -t + Math.PI * 0.25;
-  }
-
-  if (running) {
-
-    player.update(dt);
-
-    if(input.consumeCameraToggle()){
-      const mode=player.setCameraMode(player.cameraMode==="FPP"?"TPP":"FPP");
-      ui.toast(mode+" CAMERA");
-    }
-
-    const mobileWeapon=input.consumeWeaponSlot?.();
-    if(mobileWeapon>=0) weapons.switch(mobileWeapon);
-
-    if(input.consumeReload?.()) weapons.reload();
-
-    battleRoyale?.update(dt, bots);
-
-    // Reveal the combatants only after the drop/landing phase.
-    if (battleRoyale && !battleRoyale.dropActive) {
-      for (const bot of bots.bots) {
-        if (bot.alive) bot.object.visible = true;
-      }
-    }
-
-    multiplayerAvatars?.update(dt);
-
-    /*
-    FIRST PERSON CAMERA
-    */
-
-    player.cameraUpdate(
-      camera,
-      dt
-    );
-    ui.scope?.(player.cameraMode==="FPP" && input.isAim(), weapons.current);
-
-    /*
-    FIRE
-    */
-
-    if (
-      input.fire
-    ) {
-
-      weapons.shoot(
-        scene,
-        camera,
-        bots.bots
-      );
-
-    }
-
-    weapons.update();
-
-    bots.update(dt);
-    // Keep enemy silhouettes rendered above distant scene geometry.
-    for (const bot of bots.bots) {
-      if (!bot.alive) continue;
-      bot.object.renderOrder = 2;
-      bot.object.traverse(child => { if (child.material) { child.renderOrder = 2; child.material.depthTest = true; } });
-    }
-
-    loot.update(dt);
-
-    zone.update(dt);
-
-    /*
-    PLAYER DEATH
-    */
-
-    if (
-      !player.alive
-    ) {
-
-      finishMatch(false);
-
-    }
-
-    /*
-    HUD
-    */
-
-    ui.hp(
-      player.hp
-    );
-
-    ui.armor(
-      player.armor
-    );
-
-    ui.compass?.(player.yaw);
-    ui.scope?.(player.cameraMode==="FPP" && input.isAim(), weapons.current);
-
-    ui.alive((battleRoyale?.dropActive ? 50 : bots.alive() + 1) + (network?.remotePlayers?.size || 0));
-
-    /*
-    MINIMAP
-    */
-
-    if (minimap) {
-
-      minimap.draw(
-        player,
-        bots.bots,
-        zone.radius,
-        loot.items
-      );
-
-    }
-
-    /*
-    NETWORK
-    */
-
-    network?.sendState?.({
-      x:
-        player.object.position.x,
-
-      y:
-        player.object.position.y,
-
-      z:
-        player.object.position.z,
-
-      yaw:
-        player.yaw,
-
-      pitch:
-        player.pitch,
-
-      hp:
-        player.hp
-    });
-
-    debug?.update?.(
-      Math.round(
-        1 / Math.max(dt, 0.001)
-      )
-    );
-
-  }
-
-  renderer.render(
-    scene,
-    camera
-  );
-}
-
-try {
-
-  window.__LA_CHARACTER=window.__LA_CHARACTER||0;
-window.__LA_OUTFIT=window.__LA_OUTFIT||0;
-bindUI();
-
-// Build the actual 3D operator and city during the lobby, not only after DEPLOY.
-// This gives mobile players a live scene preview while keeping combatants hidden.
-initGame();
-
-  window.__LAST_ALIVE_READY =
-    true;
-
-  status(
-    "SYSTEM READY · ENGINE ONLINE"
-  );
-
-} catch (e) {
-
-  console.error(e);
-
-  status(
-    "ENGINE ERROR · " +
-      e.message,
-    true
-  );
-
-}
-
-loop();
+function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); }
+window.addEventListener("resize", resize);
+bind();
+camera.position.set(0, 7, 28); camera.lookAt(0,0,0);
+$("loadingScreen").classList.add("done");
+requestAnimationFrame(frame);
