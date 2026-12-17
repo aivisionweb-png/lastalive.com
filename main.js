@@ -38,7 +38,7 @@ head.position.y = 1.78; avatar.add(head);
 avatar.position.set(0, 0, 21); scene.add(avatar);
 
 const keys = new Set();
-const controls = { forward: false, backward: false, left: false, right: false, boost: false, handbrake: false };
+const controls = { forward: false, backward: false, left: false, right: false, boost: false, handbrake: false };\nconst touchControls = { forward: false, backward: false, left: false, right: false, boost: false, handbrake: false };
 let driving = true, cameraMode = 0, cameraYaw = 0, cameraPitch = 0.18, mouseDown = false, lastTime = performance.now();
 let cash = 1250, missionProgress = 0, missionTarget = new T.Vector3(0, 0, -390), missionDone = false, policeHeat = 0;
 const checkpoints = [
@@ -77,8 +77,8 @@ function toggleVehicle() {
 }
 function bindHold(id, key) {
   const el = $(id); if (!el) return;
-  const on = e => { e.preventDefault(); controls[key] = true; el.classList.add("pressed"); };
-  const off = e => { e.preventDefault(); controls[key] = false; el.classList.remove("pressed"); };
+  const on = e => { e.preventDefault(); touchControls[key] = true; el.classList.add("pressed"); };
+  const off = e => { e.preventDefault(); touchControls[key] = false; el.classList.remove("pressed"); };
   el.addEventListener("pointerdown", on); ["pointerup","pointercancel","pointerleave"].forEach(n => el.addEventListener(n, off));
 }
 function bind() {
@@ -104,12 +104,12 @@ function bind() {
   if (touch) $("mobileControls").classList.remove("hidden");
 }
 function update(dt) {
-  controls.forward = controls.forward || keys.has("KeyW") || keys.has("ArrowUp");
-  controls.backward = controls.backward || keys.has("KeyS") || keys.has("ArrowDown");
-  controls.left = controls.left || keys.has("KeyA") || keys.has("ArrowLeft");
-  controls.right = controls.right || keys.has("KeyD") || keys.has("ArrowRight");
-  controls.boost = controls.boost || keys.has("ShiftLeft") || keys.has("ShiftRight");
-  controls.handbrake = controls.handbrake || keys.has("Space");
+  controls.forward = touchControls.forward || keys.has("KeyW") || keys.has("ArrowUp");
+  controls.backward = touchControls.backward || keys.has("KeyS") || keys.has("ArrowDown");
+  controls.left = touchControls.left || keys.has("KeyA") || keys.has("ArrowLeft");
+  controls.right = touchControls.right || keys.has("KeyD") || keys.has("ArrowRight");
+  controls.boost = touchControls.boost || keys.has("ShiftLeft") || keys.has("ShiftRight");
+  controls.handbrake = touchControls.handbrake || keys.has("Space");
   if (driving) {
     playerCar.update(dt, controls, city);
     const target = playerCar.position.clone();
@@ -125,7 +125,7 @@ function update(dt) {
   } else {
     const move = new T.Vector3((keys.has("KeyD")?1:0)-(keys.has("KeyA")?1:0),0,(keys.has("KeyS")?1:0)-(keys.has("KeyW")?1:0));
     if (move.lengthSq()) { move.normalize().multiplyScalar(9 * dt); move.applyAxisAngle(new T.Vector3(0,1,0), cameraYaw); const nx=avatar.position.x+move.x,nz=avatar.position.z+move.z; if(!city.blocked(nx,nz,0.5)){avatar.position.x=nx;avatar.position.z=nz;} }
-    if (keys.has("KeyE") && avatar.position.distanceTo(playerCar.position)<9) enterCar();
+    if (touchControls.forward || touchControls.backward || touchControls.left || touchControls.right) {\n      const move = new T.Vector3((touchControls.right?1:0)-(touchControls.left?1:0),0,(touchControls.backward?1:0)-(touchControls.forward?1:0));\n      if (move.lengthSq()) { move.normalize().multiplyScalar(9 * dt).applyAxisAngle(new T.Vector3(0,1,0), cameraYaw); const nx=avatar.position.x+move.x,nz=avatar.position.z+move.z; if(!city.blocked(nx,nz,0.5)){avatar.position.x=nx;avatar.position.z=nz;} }\n    }
   }
   const focus = driving ? playerCar.position : avatar.position;
   const yaw = driving ? playerCar.yaw + cameraYaw : cameraYaw;
