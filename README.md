@@ -1,14 +1,15 @@
-# LAST ALIVE — The Last City (Open World Edition)
+# LAST ALIVE — The Last City (Racing Upgrade)
 
-LAST ALIVE is now an open-world city driving prototype built on the repository's existing Three.js foundation.
+Open-world arcade driving prototype built with Three.js.
 
-## Current playable systems
-- Procedural-feeling city grid with avenues, varied buildings, parks, street furniture and a central landmark.
-- Third-person arcade vehicle handling with acceleration, reverse, steering, braking, handbrake drift input and boost.
-- Walk mode with enter/exit vehicle interaction.
-- Checkpoint circuit with cash rewards.
-- Desktop keyboard/mouse controls and touch controls.
-- Responsive speed, gear, cash, mission and heat HUD.
+## Current systems
+- Expanded city with downtown grid, industrial container yard, airport terminal/runway and perimeter highway roads.
+- Three selectable race routes: Downtown Sprint, Industrial Run and Airport Highway.
+- Race countdown, checkpoints, lap counter, timer, rewards and local leaderboard.
+- Three AI rival drivers plus moving traffic vehicles and walking pedestrian NPCs.
+- Synthesized engine rev, tire skid, horn, countdown, checkpoint and crash sound effects using Web Audio.
+- Improved car body detailing, lighting, shadows and mobile performance settings.
+- Desktop keyboard/mouse controls and touch steering/pedals/horn/camera controls.
 
 ## Controls
 - W / S: accelerate / reverse
@@ -16,14 +17,18 @@ LAST ALIVE is now an open-world city driving prototype built on the repository's
 - Shift: boost
 - Space: handbrake
 - E: enter / exit vehicle (exit only at low speed)
-- C: change camera distance
-- Hold right mouse button and move: orbit camera
-- Mobile: on-screen steering, pedals, boost and enter/exit.
+- C: camera distance
+- H: horn
+- Hold right mouse and move: orbit camera
+- Mobile: on-screen steering, GO, REV, DRIFT, N2O, HORN and enter/exit.
 
 ## Run locally
-Serve this folder over HTTP (ES modules require HTTP); for example, use VS Code Live Server or `npx serve .`.
+Serve this folder over HTTP (ES modules require HTTP), e.g. VS Code Live Server or `npx serve .`.
+Three.js r159 is loaded from jsDelivr. No build step is required.
 
-Three.js r159 is loaded from jsDelivr in `index.html`. No build step is required.
-
-## Notes
-This is the first playable open-world conversion milestone. Police AI, traffic simulation, mission variety, persistent garage/vehicle ownership, and production-grade physics remain future work. The legacy battle-royale modules are retained in the repository for history and rollback, but are no longer imported by the game entry point.
+## Scope / limitations
+- Rival drivers and traffic are local AI, not real online multiplayer players.
+- The three race routes use the expanded shared city world; separate standalone map scenes are a future milestone.
+- Audio is synthesized in-browser; no external music or recorded engine asset pack is bundled.
+- Police pursuit AI, persistent accounts/garage, vehicle selection and network multiplayer are not implemented yet.
+- This is a prototype; browser/device QA is required before calling it production-ready.
